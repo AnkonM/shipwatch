@@ -1,0 +1,6 @@
+# Hand-written prose is not reformatted by tooling (docs changes are reviewed by hand).
+*.md
+dist/
+coverage/
+reports/
+package-lock.json

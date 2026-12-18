@@ -1,0 +1,46 @@
+{
+  "name": "shipwatch",
+  "version": "0.0.0",
+  "private": true,
+  "description": "See which version of every service is live in each environment, what's waiting to ship, and what changed before an incident.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "dev": "tsc -b shared && (npm run dev -w server & npm run dev -w client & wait)",
+    "build": "tsc -b && npm run build -w client",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:unit": "vitest run --exclude \"**/*.int.test.ts\"",
+    "test:int": "vitest run --passWithNoTests int.test",
+    "test:coverage": "vitest run --coverage",
+    "mutate": "node scripts/not-yet.mjs mutate T1.7",
+    "seed": "node scripts/not-yet.mjs seed T3.8",
+    "key:create": "node scripts/not-yet.mjs key:create T2.4",
+    "key:revoke": "node scripts/not-yet.mjs key:revoke T2.4",
+    "smoke": "node scripts/not-yet.mjs smoke T5.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
+}
