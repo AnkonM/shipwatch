@@ -6,7 +6,7 @@
 The brief favours a single, simple repository. The client and server must agree on request/response shapes; duplicated hand-written types drift.
 
 ## Decision
-A single Git repository with npm workspaces: `server/`, `client/`, and `shared/`. `shared/` contains **only** zod schemas and the types inferred from them (the API contract). One Docker image serves API and built UI. No separate frontend/backend repositories, no extra build orchestrators.
+A single Git repository with npm workspaces: `server/`, `client/`, and `shared/`. `shared/` contains **only** the API contract: zod schemas, the types inferred from them, and contract constants such as the `/api/v1` base path. Until the schemas land (T2.1), the domain types are plain TypeScript types there; T2.1 replaces them with inferred ones. One Docker image serves API and built UI. No separate frontend/backend repositories, no extra build orchestrators.
 
 ## Consequences
 + One source of truth for the contract; the client parses responses with the same schemas the server tests assert against (contract tests).

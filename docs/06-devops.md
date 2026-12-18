@@ -98,11 +98,11 @@ Security posture of the workflow (the project's own theme — practise it):
 - Optional extras if time allows (not required): `hadolint` on the Dockerfile; a CI badge in the README.
 
 ## Dependabot — `.github/dependabot.yml`
-Weekly, grouped to keep noise low: npm (minor+patch grouped, majors separate), github-actions, docker. Security updates still arrive immediately and ungrouped. (See provided file.)
+Weekly, grouped to keep noise low: npm (minor+patch grouped, majors separate), github-actions, docker. Security updates still arrive immediately and ungrouped. (See `.github/dependabot.yml`.)
 
 ## Git workflow
 - Trunk-based. `main` is always releasable. Branches: `feat/…`, `fix/…`, `docs/…`, `chore/…`.
-- **Conventional Commits** (see AGENTS.md). `scripts/check-commits.sh <base>` verifies every commit subject in the PR range against `^(feat|fix|docs|test|refactor|chore|ci|build|perf)(\([a-z0-9-]+\))?!?: .{1,72}$` and fails with the offending subjects.
+- **Conventional Commits** (see AGENTS.md). `scripts/check-commits.sh <base>` runs `scripts/lint-commit-msg.sh` on every non-merge commit in the PR range and fails with the offending commits. The rules (whole subject ≤72 characters, blank line before the body, allowed footers) are in CONTRIBUTING.md; `scripts/test-commit-lint.sh` is their test table.
 - One PR per build-plan task (or tight group). PR description: what/why, how tested, doc impact, Code0 usage note (if any).
 - Merge with a **merge commit**. `git log --first-parent main` reads as the project story; per-task commits remain inside.
 - Branch protection on `main` (settings, not code): require PR, require `verify` + `docker` checks, block force-push and deletion. Solo-repo caveat: allow admin bypass only for emergencies and say so.
@@ -118,11 +118,17 @@ Weekly, grouped to keep noise low: npm (minor+patch grouped, majors separate), g
 set -euo pipefail
 : "${SHIPWATCH_URL:?}" "${SHIPWATCH_API_KEY:?}" "${SERVICE:?}" "${REPO:?}" "${ENVIRONMENT:?}" "${SHA:?}"
 STATUS="${STATUS:-success}"
-KEY="${IDEMPOTENCY_KEY:-${GITHUB_RUN_ID:-manual}-${ENVIRONMENT}}"
+# Fixed once, so retries of this invocation derive the same idempotency key on the server.
+DEPLOYED_AT="${DEPLOYED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+# With a run ID, service + environment keep one run's deploys distinct; without one, the server derives the key.
+KEY="${IDEMPOTENCY_KEY:-${GITHUB_RUN_ID:+${GITHUB_RUN_ID}-${SERVICE}-${ENVIRONMENT}}}"
 payload=$(jq -n --arg service "$SERVICE" --arg repo "$REPO" --arg environment "$ENVIRONMENT" \
-  --arg sha "$SHA" --arg status "$STATUS" --arg key "$KEY" --arg by "${DEPLOYED_BY:-${GITHUB_ACTOR:-unknown}}" \
-  '{service:$service,repo:$repo,environment:$environment,sha:$sha,status:$status,idempotencyKey:$key,deployedBy:$by}')
-curl --fail-with-body -sS -X POST "$SHIPWATCH_URL/api/v1/deployments" \
+  --arg sha "$SHA" --arg status "$STATUS" --arg at "$DEPLOYED_AT" --arg key "$KEY" \
+  --arg by "${DEPLOYED_BY:-${GITHUB_ACTOR:-unknown}}" \
+  '{service:$service,repo:$repo,environment:$environment,sha:$sha,status:$status,deployedAt:$at,deployedBy:$by}
+   + (if $key == "" then {} else {idempotencyKey:$key} end)')
+# --retry covers timeouts, 429 and 5xx only; the idempotency key makes a repeated POST safe.
+curl --fail-with-body -sS --retry 3 -X POST "$SHIPWATCH_URL/api/v1/deployments" \
   -H "content-type: application/json" -H "x-api-key: $SHIPWATCH_API_KEY" -d "$payload"
 ```
 `scripts/smoke.sh` — see docs/05. `scripts/check-commits.sh` — above. `scripts/seed.ts` — pulls recent commits of a public repo (`--repo owner/name`, optional `GITHUB_TOKEN`) and writes ~30 events over the last 10 days: dev at HEAD, staging a few commits behind, prod ~14 behind, one rollback, one failed deploy, three services pointing at the same repo with different offsets.

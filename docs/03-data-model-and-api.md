@@ -14,7 +14,7 @@ All request/response shapes below are defined once as zod schemas in `shared/src
 | `sha` | string | 40 hex, lowercase |
 | `version` | string? | ≤64 chars, display only |
 | `status` | `"success" \| "failed"` | |
-| `deployedAt` | Date | event time supplied by CI (default: receive time) |
+| `deployedAt` | Date | event time supplied by CI (default: receive time; see Idempotency key) |
 | `receivedAt` | Date | server time |
 | `deployedBy` | string? | ≤64 chars |
 | `idempotencyKey` | string | ≤128; derived if absent (see below) |
@@ -30,7 +30,9 @@ Indexes: `{ idempotencyKey: 1 }` **unique** · `{ service: 1, environment: 1, de
 Services and environments are **derived** from `deployments`; there is no registry collection (ADR-0002). Known race: two simultaneous first events for a new service with different repos — accepted, documented.
 
 ## Idempotency key
-Client-supplied `idempotencyKey`, else `sha256(service|environment|sha|deployedAt-ISO)` hex. Recommended CI value: `${GITHUB_RUN_ID}-${environment}` so retries of the same run dedupe but separate runs do not.
+Client-supplied `idempotencyKey`, else `sha256(service|environment|sha|deployedAt-ISO)` hex. Recommended CI value: `${GITHUB_RUN_ID}-${service}-${environment}` so retries of the same run dedupe, separate runs do not, and one run that deploys several services to the same environment stores every one of them (the key is unique across the whole collection).
+
+If a request has neither `idempotencyKey` nor `deployedAt`, the derived key uses the receive time, so a retried request is stored twice. `scripts/report-deploy.sh` therefore always sends `deployedAt`, fixed once per invocation, so its retries derive the same key. Outside GitHub Actions, pass your CI's run ID as `IDEMPOTENCY_KEY` to make re-runs of a job dedupe as well.
 
 ## Error shape
 ```json
@@ -60,7 +62,7 @@ Client-supplied `idempotencyKey`, else `sha256(service|environment|sha|deployedA
   "status": "success",
   "deployedAt": "2026-12-18T09:30:00Z",
   "deployedBy": "ankon",
-  "idempotencyKey": "8123-staging"
+  "idempotencyKey": "8123-api-staging"
 }
 ```
 Required: `service, repo, environment, sha, status`. `deployedAt` may not be >5 minutes in the future. Unknown fields → 400.
@@ -98,11 +100,11 @@ Responses: **201** `{ "id": "…", "duplicate": false }` · **200** `{ "id": "�
   - `in_sync` → `level: "ok"`. `unknown` (one side never deployed) and `unavailable` (GitHub failed) → `level: "none"`.
 
 ### `GET /services/:name`
-Same `name, repo, cells`, plus for each promotion `commits: PendingCommit[]` (oldest → newest, **max 50**, only when `state = ahead`):
+Same `name, repo, cells`, plus for each promotion `commits: PendingCommit[]` (oldest → newest, **max 50**, only when `state = ahead`). When more are pending, these are the **oldest 50**, the ones that would ship first (GitHub's compare also returns the oldest commits first). The UI then says "Showing the oldest 50 of N pending commits", with N = `aheadBy`:
 `{ "sha", "shortSha", "title", "author", "date", "url", "prNumbers": [123] }`. 404 if the service has no events.
 
-### `GET /services/:name/timeline?environment=&limit=50&before=<ISO>`
-`{ "entries": [{ "id", "environment", "sha", "shortSha", "version", "status", "kind", "deployedAt", "deployedBy" }], "nextBefore": "<ISO>|null" }`, newest first. `kind` ∈ `deploy | redeploy | rollback | failed`. `limit` 1–200.
+### `GET /services/:name/timeline?environment=&limit=50&before=<cursor>`
+`{ "entries": [{ "id", "environment", "sha", "shortSha", "version", "status", "kind", "deployedAt", "deployedBy" }], "nextBefore": "<cursor>|null" }`, newest first, ordered by `deployedAt` then `id` (the same tie-break as `deriveTimeline`). `kind` ∈ `deploy | redeploy | rollback | failed`. `limit` 1–200. The cursor is opaque to clients and encodes the last entry's `deployedAt` and `id`, so entries that share a timestamp are never skipped or repeated across pages; a malformed cursor → 400.
 
 ### `GET /lookup?service=api&pr=123` or `&sha=<7–40 hex>`
 Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
