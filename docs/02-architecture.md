@@ -1,0 +1,152 @@
+# 02 — Architecture
+
+## Shape
+One repo, three workspaces, one production container. In production the Express server also serves the built React app, so there are exactly two runtime pieces: **app** and **mongo**.
+
+```mermaid
+flowchart LR
+  CI[CI pipeline<br/>report-deploy.sh] -->|POST /api/v1/deployments<br/>x-api-key| API
+  subgraph app[Shipwatch container]
+    UI[React SPA<br/>static files] --- API[Express API]
+  end
+  Browser --> UI
+  Browser -->|GET /api/v1/*| API
+  API --> DB[(MongoDB)]
+  API -->|compare, PR lookup<br/>read-only, cached| GH[GitHub REST API]
+```
+
+## Layers (server)
+```mermaid
+flowchart TB
+  http[http: routes + middleware<br/>zod parse, auth, error mapping] --> svc[services: use-cases]
+  svc --> dom[domain: pure functions]
+  svc --> repo[repositories: Mongoose]
+  svc --> gw[gateways: GitHub]
+  repo -. implements .-> ri[(interfaces in services/ports.ts)]
+  gw -. implements .-> ri
+```
+Rules: arrows only point downward; `domain` imports nothing outside itself (and `shared` types); services depend on **ports** (interfaces) and receive implementations via `createApp(deps)`. This makes every service testable with in-memory fakes, and integration tests swap only the GitHub gateway.
+
+## Dependency injection
+`createApp({ deploymentsRepo, apiKeyRepo, compareCache, github, clock, config })` returns an Express app. `main.ts` wires real implementations; tests wire fakes. `Clock` is `{ now(): Date }` — tests use a fixed clock.
+
+## Ports (`services/ports.ts`)
+```ts
+interface DeploymentsRepo {
+  insert(fact: NewDeployment): Promise<{ id: string; duplicate: boolean }>; // unique idempotencyKey
+  repoForService(service: string): Promise<string | null>;
+  recentByService(service: string, sinceDays: number): Promise<DeploymentFact[]>;
+  listServices(): Promise<{ name: string; repo: string }[]>;
+  recentAll(sinceDays: number): Promise<(DeploymentFact & { service: string })[]>;
+  ping(): Promise<void>;
+}
+interface ApiKeyRepo { findActiveByHash(hash: string): Promise<ApiKey | null>; touch(id: string): Promise<void>; /* create/revoke used by CLI */ }
+interface CompareCache { get(repo: string, base: string, head: string): Promise<CompareResult | null>; put(repo: string, base: string, head: string, r: CompareResult): Promise<void>; }
+interface GitHubGateway {
+  compare(repo: string, base: string, head: string): Promise<CompareResult>;
+  getPullRequest(repo: string, n: number): Promise<{ number: number; title: string; merged: boolean; mergeCommitSha: string | null; state: "open" | "closed" }>;
+  resolveSha(repo: string, ref: string): Promise<string>; // short or full → full
+}
+// Typed errors: GitHubNotFoundError, GitHubRateLimitError, GitHubUnavailableError
+// CompareResult: { status: "ahead"|"behind"|"identical"|"diverged"; aheadBy; behindBy; totalCommits; commits: RawCommit[] }
+```
+Keep interfaces small; add a method only when a use-case needs it.
+
+## Key flows
+**Ingest**
+```mermaid
+sequenceDiagram
+  participant CI
+  participant H as http
+  participant S as IngestService
+  participant R as DeploymentsRepo
+  CI->>H: POST /deployments (key, body)
+  H->>H: rate limit, auth (hash+timingSafeEqual), zod parse
+  H->>S: record(event)
+  S->>R: find service pinned repo
+  S->>R: insert (unique idempotencyKey)
+  R-->>S: created | duplicate
+  S-->>H: result
+  H-->>CI: 201 created | 200 duplicate | 4xx error
+```
+**Overview**
+```mermaid
+sequenceDiagram
+  participant UI
+  participant S as OverviewService
+  participant R as DeploymentsRepo
+  participant D as domain
+  participant C as CompareCache
+  participant G as GitHub
+  UI->>S: GET /overview
+  S->>R: recent deployments per service
+  S->>D: deriveTimeline, liveState, age levels
+  loop each adjacent env pair (≤4 concurrent)
+    S->>C: get(repo, base, head)
+    alt miss
+      S->>G: compare(base, head)
+      G-->>S: result | error
+      S->>C: put (success only)
+    end
+  end
+  S->>D: summarizePending, behind levels
+  S-->>UI: overview (diff.state per pair)
+```
+
+## Folder layout
+```
+server/src/
+  main.ts            wiring only
+  app.ts             createApp(deps)
+  config.ts          zod-validated env → Config
+  domain/            envOrder, timeline, staleness, pending, containment, suspects, changelog
+  services/          ingest, overview, serviceDetail, lookup, changes, ports.ts
+  repositories/      deployments, apiKeys, compareCache (+ in-memory fakes in test/)
+  gateways/          github.ts (Octokit adapter), errors.ts
+  http/              routes/*.ts, middleware/{auth,error,requestId,rateLimit}.ts
+  cli/               keyCreate.ts, keyRevoke.ts
+server/test/         integration/, fixtures/github/, builders.ts, fakes/
+client/src/
+  api/               typed fetch client (parses with shared schemas)
+  components/        EnvGrid, EnvCell, StatusBadge, PendingList, Timeline, LookupBar, SuspectList
+  pages/             OverviewPage, ServicePage, ChangesPage
+  lib/               formatters (relative time, short sha)
+shared/src/          schemas.ts (zod) → types
+```
+
+## Tech choices
+| Concern | Choice | Why |
+|---|---|---|
+| Language | TypeScript strict, ESM | Safer refactors, readable contracts |
+| API | Express 5 | Familiar; native async error handling |
+| DB | MongoDB + Mongoose | Required stack; schema + index declarations |
+| Validation | zod | One schema for runtime and types; shared with client |
+| Logging | pino + pino-http | Structured, redaction support |
+| Hardening | helmet, express-rate-limit | Standard, small |
+| GitHub | @octokit/rest behind a port | Mockable, swappable |
+| UI | React + Vite + React Router + TanStack Query | Fast dev, built-in caching/loading states |
+| Tests | Vitest everywhere, Supertest, mongodb-memory-server, Testing Library | One runner, fast |
+| Mutation | Stryker (domain only, on demand) | Evidence of test strength (docs/07) |
+
+## Configuration (env → `config.ts`, validated at boot; app refuses to start on invalid values)
+| Var | Default | Meaning |
+|---|---|---|
+| `PORT` | 8080 | HTTP port |
+| `MONGO_URL` | — (required) | Mongo connection string |
+| `GITHUB_TOKEN` | unset | Optional read-only token; raises rate limit |
+| `ENV_ORDER` | `dev,staging,prod` | Promotion order; unknown envs sort after, alphabetically |
+| `AGE_WARN_DAYS` / `AGE_STALE_DAYS` | 3 / 7 | Age thresholds for non-final envs |
+| `BEHIND_WARN` / `BEHIND_STALE` | 10 / 25 | Commits ahead thresholds |
+| `RATE_LIMIT_PER_MIN` | 120 | Per IP |
+| `CORS_ORIGIN` | unset (same-origin) | Dev only |
+| `LOG_LEVEL` | info | pino level |
+
+## Resilience principles
+1. Ingest depends only on Mongo.
+2. Compare results are cached by `(repo, baseSha, headSha)` forever (commits are immutable); errors are never cached.
+3. GitHub calls: ≤4 concurrent, 5 s timeout, one retry on 5xx; rate-limit errors map to `unavailable` not 500.
+4. Every read path returns partial data over failing entirely.
+5. Request IDs in logs and `x-request-id` response header.
+
+## Observability
+Structured JSON logs; `/api/v1/health` (process up) and `/api/v1/ready` (Mongo ping). No metrics endpoint in v1 (listed as next step).

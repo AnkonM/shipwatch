@@ -1,0 +1,138 @@
+# 03 — Data model and API
+
+All request/response shapes below are defined once as zod schemas in `shared/src/schemas.ts`. This document describes them; the schemas are authoritative. Base path: `/api/v1`. JSON only.
+
+## Collections (Mongoose)
+
+### `deployments` (immutable facts)
+| Field | Type | Notes |
+|---|---|---|
+| `_id` | ObjectId | |
+| `service` | string | `^[a-z0-9][a-z0-9._-]{0,62}$` (lowercased) |
+| `repo` | string | `owner/name`, lowercased; pinned per service by its first event |
+| `environment` | string | `^[a-z0-9-]{1,32}$` |
+| `sha` | string | 40 hex, lowercase |
+| `version` | string? | ≤64 chars, display only |
+| `status` | `"success" \| "failed"` | |
+| `deployedAt` | Date | event time supplied by CI (default: receive time) |
+| `receivedAt` | Date | server time |
+| `deployedBy` | string? | ≤64 chars |
+| `idempotencyKey` | string | ≤128; derived if absent (see below) |
+
+Indexes: `{ idempotencyKey: 1 }` **unique** · `{ service: 1, environment: 1, deployedAt: -1 }` · `{ deployedAt: -1 }`.
+
+### `apikeys`
+`{ label, prefix (first 8 chars), keyHash (sha256 hex, unique), createdAt, lastUsedAt?, revokedAt? }`. Key format `sw_<43 chars base64url>`; shown once at creation.
+
+### `comparecache`
+`{ repo, base, head, status, aheadBy, behindBy, totalCommits, commits: [{sha, message(first line ≤200), author, date, url}] (≤250), fetchedAt }`. Unique index `{ repo, base, head }`. Only successful lookups are stored. `truncated = totalCommits > commits.length` (derived).
+
+Services and environments are **derived** from `deployments`; there is no registry collection (ADR-0002). Known race: two simultaneous first events for a new service with different repos — accepted, documented.
+
+## Idempotency key
+Client-supplied `idempotencyKey`, else `sha256(service|environment|sha|deployedAt-ISO)` hex. Recommended CI value: `${GITHUB_RUN_ID}-${environment}` so retries of the same run dedupe but separate runs do not.
+
+## Error shape
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Invalid request", "details": [{ "path": "sha", "message": "must be 40 hex characters" }] } }
+```
+| Code | HTTP | When |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | zod failure, unknown fields on ingest, bad query params |
+| `UNAUTHORIZED` | 401 | missing/invalid/revoked `x-api-key` |
+| `NOT_FOUND` | 404 | unknown service / PR |
+| `CONFLICT` | 409 | event's `repo` differs from the service's pinned repo |
+| `PAYLOAD_TOO_LARGE` | 413 | body > 100 kB |
+| `RATE_LIMITED` | 429 | limiter |
+| `UPSTREAM_ERROR` | 502 | only where GitHub is *required* (lookup by PR); never for overview/detail |
+| `INTERNAL` | 500 | anything else; message is generic, details are in logs |
+
+## Write endpoints
+
+### `POST /deployments` — requires `x-api-key`
+```json
+{
+  "service": "api",
+  "repo": "acme/shop-api",
+  "environment": "staging",
+  "sha": "9fceb02d0ae598e95dc970b74767f19372d61af8",
+  "version": "v1.4.2",
+  "status": "success",
+  "deployedAt": "2026-12-18T09:30:00Z",
+  "deployedBy": "ankon",
+  "idempotencyKey": "8123-staging"
+}
+```
+Required: `service, repo, environment, sha, status`. `deployedAt` may not be >5 minutes in the future. Unknown fields → 400.
+Responses: **201** `{ "id": "…", "duplicate": false }` · **200** `{ "id": "…", "duplicate": true }` (same idempotency key; stored record returned, nothing written).
+
+## Read endpoints (no auth in v1, ADR-0004)
+
+### `GET /overview`
+```json
+{
+  "generatedAt": "2026-12-18T12:00:00.000Z",
+  "environments": ["dev", "staging", "prod"],
+  "services": [{
+    "name": "api", "repo": "acme/shop-api",
+    "cells": [{
+      "environment": "staging",
+      "live": { "sha": "9fceb02…", "shortSha": "9fceb02", "version": "v1.4.2",
+                "deployedAt": "2026-12-18T09:30:00.000Z", "deployedBy": "ankon", "kind": "deploy" },
+      "age": { "days": 0.1, "level": "ok" },
+      "lastAttempt": null
+    }],
+    "promotions": [{
+      "from": "staging", "to": "prod",
+      "diff": { "state": "ahead", "aheadBy": 14, "level": "warn", "truncated": false }
+    }]
+  }]
+}
+```
+- `cells` contains **every** environment in `environments`; `live` is `null` if never deployed. `age.level` is `ok|warn|stale` for non-final environments and `none` for the final one (and when `live` is null).
+- `lastAttempt` = most recent *failed* deploy newer than the live one (or any failed deploy if none is live), else `null`: `{ "status": "failed", "at": "…", "sha": "…" }`.
+- `diff.state` ∈ `in_sync | ahead | target_ahead | diverged | unknown | unavailable`.
+  - `ahead` → `aheadBy`, `level` (`ok|warn|stale`), `truncated`.
+  - `target_ahead` → `targetAheadBy` (e.g. a hotfix went straight to prod), `level: "warn"`.
+  - `diverged` → `aheadBy`, `targetAheadBy`, `level: "warn"`.
+  - `in_sync` → `level: "ok"`. `unknown` (one side never deployed) and `unavailable` (GitHub failed) → `level: "none"`.
+
+### `GET /services/:name`
+Same `name, repo, cells`, plus for each promotion `commits: PendingCommit[]` (oldest → newest, **max 50**, only when `state = ahead`):
+`{ "sha", "shortSha", "title", "author", "date", "url", "prNumbers": [123] }`. 404 if the service has no events.
+
+### `GET /services/:name/timeline?environment=&limit=50&before=<ISO>`
+`{ "entries": [{ "id", "environment", "sha", "shortSha", "version", "status", "kind", "deployedAt", "deployedBy" }], "nextBefore": "<ISO>|null" }`, newest first. `kind` ∈ `deploy | redeploy | rollback | failed`. `limit` 1–200.
+
+### `GET /lookup?service=api&pr=123` or `&sha=<7–40 hex>`
+Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
+```json
+{ "service": "api",
+  "target": { "sha": "…", "shortSha": "…", "prNumber": 123, "title": "Fix retry loop" },
+  "state": "ok",
+  "environments": [
+    { "environment": "dev",     "deployedSha": "…", "contained": true },
+    { "environment": "staging", "deployedSha": "…", "contained": true },
+    { "environment": "prod",    "deployedSha": null, "contained": null, "reason": "no_deploy" }
+  ] }
+```
+`state: "not_merged"` (open or closed-unmerged PR) returns `environments: []`. `contained` is `true|false|null`; `reason` ∈ `no_deploy | unavailable`. Unknown PR → 404; GitHub down → 502 (the only read path that requires GitHub).
+
+### `GET /changes?at=<ISO>&windowMinutes=120&environment=prod&service=api`
+`at` required and not in the future; `windowMinutes` 1–1440 (default 120); `environment` default = last in `ENV_ORDER`; `service` optional (boosts, does not filter).
+```json
+{ "at": "…", "windowMinutes": 120, "environment": "prod",
+  "suspects": [{ "rank": 1, "score": 0.92, "service": "api", "environment": "prod",
+                 "sha": "…", "shortSha": "…", "version": "v1.4.2", "kind": "deploy",
+                 "deployedAt": "…", "deployedBy": "ankon", "minutesBefore": 12,
+                 "previousSha": "…", "commitCount": 5 }] }
+```
+`commitCount` is best-effort for the top 5 (compare previous→this) and `null` when unavailable. Max 10 suspects.
+
+### `GET /health` → `{ "status": "ok" }` · `GET /ready` → 200 `{ "status": "ok" }` or 503 `{ "status": "unavailable", "check": "mongo" }`
+
+### Should-tier
+`GET /badge/:service/:environment.svg` — small SVG showing the live version.
+
+## Security notes
+Body limit 100 kB · rate limit per IP · helmet defaults · `x-api-key` redacted in logs · ingest uses `.strict()` schemas · no stack traces in responses.
