@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+# Stale incremental-build info would make tsc -b skip building shared/ inside the image.
+**/*.tsbuildinfo
+**/coverage
+reports
+.git
+.githooks
+.github
+.env
+.env.*
+!.env.example
+*.log
+docs
