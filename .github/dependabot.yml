@@ -1,0 +1,38 @@
+# Weekly, grouped updates keep noise low; security updates still arrive immediately and ungrouped.
+# Verify option names against the current Dependabot docs when adding (cooldown is newer).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Short name keeps grouped PR titles within the 72-character commit subject limit.
+      minor:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+      include: scope
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
