@@ -36,6 +36,7 @@ interface DeploymentsRepo {
   insert(fact: NewDeployment): Promise<{ id: string; duplicate: boolean }>; // unique idempotencyKey
   repoForService(service: string): Promise<string | null>;
   recentByService(service: string, sinceDays: number): Promise<DeploymentFact[]>;
+  latestSuccessByEnvironment(service: string): Promise<DeploymentFact[]>; // one per env, any age
   listServices(): Promise<{ name: string; repo: string }[]>;
   recentAll(sinceDays: number): Promise<(DeploymentFact & { service: string })[]>;
   ping(): Promise<void>;
@@ -50,7 +51,7 @@ interface GitHubGateway {
 // Typed errors: GitHubNotFoundError, GitHubRateLimitError, GitHubUnavailableError
 // CompareResult: { status: "ahead"|"behind"|"identical"|"diverged"; aheadBy; behindBy; totalCommits; commits: RawCommit[] }
 ```
-Keep interfaces small; add a method only when a use-case needs it.
+Keep interfaces small; add a method only when a use-case needs it. Reads merge `latestSuccessByEnvironment` into the recent window (de-duplicated by `id`) before calling `deriveTimeline`, so an environment whose last deploy is older than the window still shows its live version instead of "never deployed".
 
 ## Key flows
 **Ingest**
@@ -79,7 +80,7 @@ sequenceDiagram
   participant C as CompareCache
   participant G as GitHub
   UI->>S: GET /overview
-  S->>R: recent deployments per service
+  S->>R: recent deployments + latest success per env (any age)
   S->>D: deriveTimeline, liveState, age levels
   loop each adjacent env pair (≤4 concurrent)
     S->>C: get(repo, base, head)

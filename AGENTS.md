@@ -51,7 +51,7 @@ docs/      Specs, ADRs, evidence log
 - Never weaken or delete a test to make CI pass. If a test is wrong, fix it and say why in the commit body.
 
 ## Git and PR rules
-- Branch from `main`: `feat/...`, `fix/...`, `docs/...`. Small PRs, one milestone task each.
+- Branch from `main`, named `type/task-id-short-name` (see CONTRIBUTING.md). Small PRs, one milestone task each.
 - **Conventional Commits** for every commit: `type(scope): imperative summary` (≤72 chars). Types: feat fix docs test refactor chore ci build perf. Enforced by `scripts/check-commits.sh` in CI.
 - PRs are merged with a **merge commit** (keeps atomic task commits, adds "Merge pull request #N", which Shipwatch itself parses).
 - Never commit secrets, `.env`, or real tokens. `.env.example` only.
