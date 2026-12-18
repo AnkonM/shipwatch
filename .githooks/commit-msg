@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs the shared commit message rules before git records the commit.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+"$root/scripts/lint-commit-msg.sh" "$1"
+# Optional personal checks kept outside version control.
+if [[ -x "$root/.git/info/commit-msg.local" ]]; then
+  "$root/.git/info/commit-msg.local" "$1"
+fi
