@@ -18,16 +18,7 @@
 | 2026-12-18 | 19k (7-day total, all today) | not shown | not shown | not shown | `img/e0-session-usage-day0.png` |
 | | | | | | |
 
-## Time log (estimate from docs/08 vs actual)
-| Milestone | Estimated h | Actual h | Notes |
-|---|---|---|---|
-| M0 | 1.5 | | |
-| M1 | 3 | | |
-| M2 | 3 | | |
-| M3 | 4 | | |
-| M4 | 5 | | |
-| M5 | 3 | | |
-| M6 | 2 | | |
+Hours are not tracked.
 
 ---
 
@@ -54,7 +45,6 @@
 |---|---|
 | Code0 commits created | 0 (Code0 planned M1; it did not execute the tasks) |
 | Commit subjects passing `check-commits.sh` unedited | n/a (no Code0 commits) |
-| Estimated vs actual hours for the milestone | 3 h estimated; actual not measured |
 | Defects found in Code0-produced code during my review | n/a (no Code0 code) |
 **Outcome (plain words):** the plan matched docs/08 and its open questions were genuinely useful: four of the ten changed the design and are now written into docs/04. Two defaults were rejected because they contradicted the docs (types location, no coverage gate until M5), and its commit step would have failed the repo's commit check.
 
@@ -114,7 +104,6 @@
 |---|---|
 | Code0 commits created | **0.** T2.2 and T2.3 were written by Code0 but committed by me on its request (`1864bde`, `e0e9477`); T2.4–T2.6 were built by me after Code0's phase could not run |
 | Commit subjects passing `check-commits.sh` unedited | n/a for commits (Code0 made none). The five task titles in its plan all pass `lint-commit-msg.sh` unedited (**5/5**, longest 69 characters, using the shortened T2.6 subject) |
-| Estimated vs actual hours for the milestone | 3 h estimated (docs/08); actual not measured |
 | Defects found in Code0-produced code during my review | **1 defect and 3 smaller points** across the two Code0-written tasks: T2.3 test gap (the repo pin sort was untested; fixed by me), T2.2 `.code0/` plan file staged (process), T2.2 numbers accept `0x10` and `1e3` (nit), T2.3 two awkward comments (nit). No defect in T2.2's or T2.3's production code |
 **Outcome (plain words):** Code0's M2 plan was the best of the two: it read the repo state, found a real conflict between docs, kept the commit format right and put the dangerous commands off its allowlist. Its answers to the open questions changed the design in four places (above). Execution was the problem: its session is bound to one branch, which broke the one-branch-per-task rule, and its allowlist could not commit or install, so a person had to do both after each task. Net for M2: Code0 contributed the plan and the code for T2.2 and T2.3 (reviewed, one test gap fixed); I built T2.4, T2.5 and T2.6 from its plan.
 
