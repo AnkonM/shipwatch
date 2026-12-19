@@ -27,7 +27,10 @@ export function extractPrNumbers(message: string): number[] {
 
 export function toPendingCommit(raw: RawCommit): PendingCommit {
   const line = firstLine(raw.message).trim();
-  const title = line.length > MAX_TITLE_LENGTH ? `${line.slice(0, MAX_TITLE_LENGTH - 1)}…` : line;
+  // Count and cut by code point, so an emoji is one character and is never split in half.
+  const chars = Array.from(line);
+  const title =
+    chars.length > MAX_TITLE_LENGTH ? `${chars.slice(0, MAX_TITLE_LENGTH - 1).join("")}…` : line;
   return {
     sha: raw.sha,
     shortSha: shortSha(raw.sha),

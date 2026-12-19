@@ -164,6 +164,20 @@ describe("toPendingCommit edge cases", () => {
     expect(toPendingCommit(aCommit({ message: `  ${title}  ` })).title).toBe(title);
   });
 
+  it("never cuts an emoji in half when truncating", () => {
+    // Bug reported by Code0 Test Writer: slicing UTF-16 units left a lone surrogate before the "…".
+    const title = toPendingCommit(aCommit({ message: `${"x".repeat(118)}😀yyy` })).title;
+    expect(title).toBe(`${"x".repeat(118)}😀…`);
+    // \p{Cs} matches only an unpaired surrogate in a "u" regex.
+    expect(title).not.toMatch(/\p{Cs}/u);
+  });
+
+  it("counts an emoji as one character toward the 120 limit", () => {
+    // 119 letters + 1 emoji is 120 characters (121 UTF-16 units), so nothing is cut.
+    const message = `${"x".repeat(119)}😀`;
+    expect(toPendingCommit(aCommit({ message })).title).toBe(message);
+  });
+
   it("still collects a PR number that sits in the truncated part of the title", () => {
     // Protects: PR numbers come from the full first line, not from the shortened title.
     const raw = aCommit({ message: `${"x".repeat(130)} (#77)` });
