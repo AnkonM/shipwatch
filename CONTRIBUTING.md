@@ -37,11 +37,13 @@ feature(Domain): add timeline  -> unknown type, uppercase scope
 ```
 
 ## Branches
-`type/task-id-short-name`, lowercase, from `main`: `feat/t1.2-timeline`, `ci/t0.2-verify-workflow`, `docs/t0.4-planning-docs`, `fix/overview-null-cell`.
+Lowercase, from `main`. Up to M2, one branch per task: `type/task-id-short-name`, for example `feat/t1.2-timeline` or `ci/t0.2-verify-workflow`. From M3, one branch per group of related tasks: `type/m3-short-group-name`, for example `feat/m3-github-gateway`. Other branches (`docs/…`, `fix/…`) use `type/short-name`.
 
 ## Pull requests
-- One build-plan task per PR. Title = the task's commit subject (e.g. `feat(domain): order environments and adjacent pairs`).
-- Fill in the PR template. Link the issue with `Closes #n`.
+- Up to M2: one build-plan task per PR, and the PR title is the task's commit subject.
+- From M3: one PR per group of 2–3 related tasks in a milestone. The group is agreed in the milestone plan. The PR title is a plain summary of the group in commit format (for example `feat(server): add the GitHub gateway and compare cache`). The body lists every task with its own `Closes #n`.
+- Inside a group, each task is still its own commit. Its subject is the task title from docs/08, unchanged, and it ends with a `Refs: T3.x` footer.
+- Fill in the PR template.
 - Merge with a merge commit after CI is green. No squash, no rebase merges.
 
 ## Checks

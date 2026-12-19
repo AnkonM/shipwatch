@@ -1,6 +1,6 @@
 # 08 — Build plan
 
-Total effort ≈ **22 focused hours** across 7 milestones; aim to finish in ~48 hours of the 72 so there is buffer. Each task is one PR (or a tight group) with a Conventional Commit title that Code0's Plans and Tasks can reuse verbatim. Task IDs are issue titles.
+Total effort ≈ **22 focused hours** across 7 milestones; aim to finish in ~48 hours of the 72 so there is buffer. Each task is one commit whose subject is its Conventional Commit title, which Code0's Plans and Tasks can reuse verbatim. Up to M2 each task was also its own PR; from M3 a PR holds a group of 2–3 related tasks, and the groups are listed in each milestone's plan. Task IDs are issue titles.
 
 **Order principle:** pure domain first (cheap to test, biggest correctness payoff) → ingest → reads → UI → hardening → docs. At every milestone end, `main` is green and demoable.
 
