@@ -17,6 +17,13 @@ updates:
       include: scope
     cooldown:
       default-days: 3
+    ignore:
+      # Node 22 is the runtime (.nvmrc, Dockerfile), so its types stay on 22.x.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint supports TypeScript <6.1 only; lift this when it adds support.
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -33,6 +40,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Stay on the Node 22 LTS line; digest and patch updates still arrive.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: build
       include: scope
