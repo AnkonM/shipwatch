@@ -103,7 +103,8 @@ describe("deriveTimeline is order-independent (invariant 1)", () => {
   it.each(fixtures)("gives the same timeline for every ordering of $name", ({ facts }) => {
     const reference = deriveTimeline(facts);
     for (const ordering of permutations(facts)) {
-      expect(deriveTimeline(deepFreeze(ordering))).toEqual(reference);
+      const label = `ordering ${ordering.map((f) => f.id).join(",")}`;
+      expect(deriveTimeline(deepFreeze(ordering)), label).toEqual(reference);
     }
   });
 });

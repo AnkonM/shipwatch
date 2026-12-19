@@ -104,7 +104,7 @@ Same `name, repo, cells`, plus for each promotion `commits: PendingCommit[]` (ol
 `{ "sha", "shortSha", "title", "author", "date", "url", "prNumbers": [123] }`. 404 if the service has no events.
 
 ### `GET /services/:name/timeline?environment=&limit=50&before=<cursor>`
-`{ "entries": [{ "id", "environment", "sha", "shortSha", "version", "status", "kind", "deployedAt", "deployedBy" }], "nextBefore": "<cursor>|null" }`, newest first, ordered by `deployedAt` then `id` (the same tie-break as `deriveTimeline`). `kind` ∈ `deploy | redeploy | rollback | failed`. `limit` 1–200. The cursor is opaque to clients and encodes the last entry's `deployedAt` and `id`, so entries that share a timestamp are never skipped or repeated across pages; a malformed cursor → 400.
+`{ "entries": [{ "id", "environment", "sha", "shortSha", "version", "status", "kind", "deployedAt", "deployedBy" }], "nextBefore": "<cursor>|null" }`, newest first: the exact reverse of `deriveTimeline`'s order, so `deployedAt` descending, then `id` descending. `kind` ∈ `deploy | redeploy | rollback | failed`. `limit` 1–200. The cursor is opaque to clients and encodes the last entry's `deployedAt` and `id`, so entries that share a timestamp are never skipped or repeated across pages; a malformed cursor → 400.
 
 ### `GET /lookup?service=api&pr=123` or `&sha=<7–40 hex>`
 Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
@@ -129,7 +129,7 @@ Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
                  "deployedAt": "…", "deployedBy": "ankon", "minutesBefore": 12,
                  "previousSha": "…", "commitCount": 5 }] }
 ```
-`commitCount` is best-effort for the top 5 (compare previous→this) and `null` when unavailable. Max 10 suspects.
+`commitCount` is best-effort for the top 5 (compare previous→this) and `null` when unavailable. Max 10 suspects. `minutesBefore` is a whole number of minutes; `previousSha` is `null` for the first deploy of a service in that environment.
 
 ### `GET /health` → `{ "status": "ok" }` · `GET /ready` → 200 `{ "status": "ok" }` or 503 `{ "status": "unavailable", "check": "mongo" }`
 

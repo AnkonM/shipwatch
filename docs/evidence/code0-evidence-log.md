@@ -118,6 +118,7 @@ Noise rate: 82 of 99 (83%) rejected, mostly duplicates; every proposed test pass
 Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run length is checked before the value; a hand-made value-only variant fails the new test. Bug Hunter was not used: both failures were diagnosed directly from their failing tests.
 
 **Independent verification:** each "kills a mutant" verdict comes from Stryker's `killedBy` list in the attribution run (bail disabled), not from the test's comment; each "documented edge" verdict cites the docs/04 sentence and was checked against existing tests for duplication. S0, S1 and the final score come from normal `npm run mutate` runs.
+**Update from the Use 4 review of #57:** two tests for input combinations `deriveTimeline` never produces killed 3 survivors (suspects.ts:54, 69) that the triage above marked equivalent; that verdict was wrong because `rankSuspects` is public. Mutation score after those tests: **96.37% (345/358)**.
 **Outcome:** S0 93.84% → S1 95.52%: Test Writer closed 6 of the 7 real gaps I had identified and surfaced one real bug (emoji truncation) that neither my tests nor mutation testing had found. Cost: triaging 99 proposals to keep 17 (83% noise). Use 2 repeats for the client components in M4.
 
 ## Use 3 — Security Reviewer
@@ -143,6 +144,7 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 |---|---|---|---|---|---|---|---|---|
 | #46 docs | none written | 10 | — | 7 (+2 handled elsewhere) | 1 | not measurable (no notes) | 7 | 1.2 (Code0 run: 1m13s, 8.5k tokens) |
 | #47 T0.1 | none written | — | 6 (brief run by Code0 before the custom agent existed) | 5 (2 fixed, 3 deferred) | 0 (1 already handled) | not measurable (no notes) | 1 (ADR-0003 wording) | 1.5 (Code0 run: 1m32s, 7.0k tokens) |
+| #56 + #57 (reviewed after merge) | none written | 11 (one combined report with Spec Keeper) | 0 contradictions; confirmed the #57 docs/04 edit matches the code | 8 (6 fixed, 2 deferred to planned tasks) | 3 (won't fix) | not measurable (no notes) | 3 | 1.6 (PR Reviewer 42 s, Spec Keeper 40 s, summary 16 s) |
 | | | | | | | | | |
 | **Total** | | | | | | | | |
 **Finding ledger (one row per finding):**
@@ -165,6 +167,17 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 | #47 | `test:coverage` enforces no gates yet | doc mismatch | no notes | accepted, deferred | read `vitest.config.ts` | domain gate added in M1, rest in T5.6 |
 | #47 | `API_PREFIX` constant vs ADR-0003 "only schemas" | doc mismatch | no notes | accepted | read ADR-0003 | ADR wording widened in #48 |
 | #47 | Dependency justifications needed in the PR | process | no notes | already handled | read PR body | — |
+| #57 | Status and kind checks never tested alone (failed+`deploy`, success+`failed`) | test gap | no notes | accepted | added 2 tests; they killed 3 mutants (suspects.ts:54, 69) I had marked equivalent in the S0 triage | fixed; my "equivalent" verdict was wrong for a public function whose candidates the service assembles |
+| #57 | Limit test checks only the length, not which 10 are kept | test gap | no notes | accepted | new test fails on a hand-made slice-before-sort variant | fixed |
+| #57 | docs/04 says `Suspect[]`; code returns `RankedSuspect` and takes `SuspectCandidate` | doc mismatch | no notes | accepted | read docs/04 §6 and suspects.ts | fixed |
+| #57 | docs/03 doesn't say `minutesBefore` is whole minutes or `previousSha` can be `null` | doc mismatch | no notes | accepted | read docs/03 `/changes` | fixed |
+| #56 | docs/03 timeline "newest first, same tie-break as deriveTimeline" reads as id ascending on equal times | doc mismatch | no notes | accepted | compared with `deriveTimeline` (oldest first, id ascending) | fixed: exact reverse, id descending (wording came from #48) |
+| #56/#57 | Invalid Date gives a NaN comparator; halfLife 0 or a negative window gives NaN/Infinity scores | bug risk (input) | no notes | accepted, deferred | read timeline.ts / suspects.ts | edges must reject: `deployedAt` validation in T2.5, `windowMinutes` 1–1440 in T3.6; `DEFAULTS` is frozen |
+| #57 | Suspect and timeline types have no zod schema yet | contract | no notes | accepted, planned | read shared/ | T2.1 adds response schemas |
+| #56 | Permutation loop doesn't say which ordering failed | test diagnostics | no notes | accepted | read the test | fixed: failure message names the ordering |
+| #56 | Earlier-sha array copied on every success | perf | no notes | won't fix | read timeline.ts | inputs are bounded per service by the recency window (ADR-0002) |
+| #57 | `deployedAt` returned as the same Date object | noise | no notes | won't fix | read suspects.ts | domain never mutates Dates; serialised on output |
+| #57 | `version`/`deployedBy` can be `undefined` | noise | no notes | won't fix | read suspects.ts | dropped by JSON serialisation; optional in the schema |
 **Escaped defects after merge (if any):**
 **Outcome:**
 
