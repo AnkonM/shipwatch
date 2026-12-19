@@ -98,12 +98,14 @@
 |---|---|---|---|
 | T2.2 `feat(server): validate configuration at boot` | accepted | read the diff; lint, typecheck, 29 config tests and 251 overall green; ran `main.ts` with a bad config (prints variable names only, exit 1); confirmed `tsx --env-file-if-exists` reads a file and tolerates a missing one | (1) process: Code0 staged its own `.code0/tasks/…md` plan pointer, contrary to its own note; unstaged, and `.code0/` added to the local git exclude. (2) nit: number parsing accepts `0x10` (16) and `1e3` (1000); not fixed. Code0 could not commit or install itself in this run, so the commit (`1864bde`) and the T2.3 installs were made on its request. Test-first could not be verified: the work arrived already written |
 
+| T2.3 `feat(server): add deployments repository with indexes` | accepted with 1 edit | read every file; lint, typecheck, 265 tests; the 13 repository tests run on the in-memory server **and** on a real `mongo:8.0` (as CI), 8 repeats stable (the 20-concurrent-insert test never flaked); three hand-made mutants: buffering allowed → caught, unique index removed → 4 tests fail, `_id` sort removed → **not caught** | (1) **test gap (found by me):** no test could tell `sort({ _id: 1 })` from natural order, because Mongo returns insertion order and the test inserted in order. Added a test that writes the newer `_id` first; it fails without the sort. My first version of that test failed on the correct code (raw inserts had no `idempotencyKey`, colliding on `null` in the unique index): my error, fixed before commit. (2) nit: two comments in `mongo.ts` read awkwardly ("CI retries; a silent wait helps nobody"); left. (3) integration tests live next to the repository, not in `server/test/integration/` (docs/05 lists repository tests separately; plan said so); fine. Dependency versions were pinned by me to releases at least two weeks old (mongoose 9.13.2, mongodb-memory-server 11.4.0); Code0 had not installed them |
+
 | Metric (M2) | Value |
 |---|---|
 | Code0 commits created | 0 so far: T2.2 was written by Code0 and committed on its request (`1864bde`) |
 | Commit subjects passing `check-commits.sh` unedited | pending |
 | Estimated vs actual hours for the milestone | 3 h estimated (docs/08); actual pending (from your time log) |
-| Defects found in Code0-produced code during my review | pending (each task diff is reviewed before its PR) |
+| Defects found in Code0-produced code during my review | 1 so far: T2.3 test gap (repo pin sort untested), fixed by me; T2.2 had 1 process slip and 1 nit |
 **Outcome (plain words):** pending.
 
 ## Use 2 — Test Writer + mutation testing
