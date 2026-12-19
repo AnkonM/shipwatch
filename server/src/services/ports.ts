@@ -36,6 +36,30 @@ export interface DeploymentsRepo {
   ping(): Promise<void>;
 }
 
+/** An ingest API key as stored: only its hash and a short prefix, never the key itself. */
+export interface NewApiKey {
+  label: string;
+  /** First 8 characters of the key, `sw_` included, so an operator can tell keys apart. */
+  prefix: string;
+  /** SHA-256 hex of the key. */
+  keyHash: string;
+  createdAt: Date;
+}
+
+export interface ApiKeyRecord extends NewApiKey {
+  id: string;
+  lastUsedAt?: Date | undefined;
+  revokedAt?: Date | undefined;
+}
+
+export interface ApiKeyRepo {
+  create(key: NewApiKey): Promise<{ id: string }>;
+  findActiveByHash(hash: string): Promise<ApiKeyRecord | null>;
+  findActiveByPrefix(prefix: string): Promise<ApiKeyRecord[]>;
+  touch(id: string, at: Date): Promise<void>;
+  revoke(id: string, at: Date): Promise<void>;
+}
+
 /** A write hit the unique idempotency-key index: the same event was already stored. */
 export class DuplicateError extends Error {
   constructor(options?: { cause?: unknown }) {

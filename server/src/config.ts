@@ -75,6 +75,16 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.preprocess(unsetIfEmpty, logLevel),
 });
 
+/**
+ * Just MONGO_URL, for the key CLI, which needs no other setting and should not fail because an
+ * unrelated variable is wrong.
+ */
+export function parseMongoUrl(env: Record<string, string | undefined>): string {
+  const result = z.object({ MONGO_URL: z.preprocess(unsetIfEmpty, mongoUrl) }).safeParse(env);
+  if (!result.success) throw new ConfigError(result.error.issues.map(toConfigIssue));
+  return result.data.MONGO_URL;
+}
+
 export function parseConfig(env: Record<string, string | undefined>): Config {
   const result = EnvSchema.safeParse(env);
   if (!result.success) {

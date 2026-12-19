@@ -41,7 +41,7 @@ interface DeploymentsRepo {
   recentAll(sinceDays: number): Promise<(DeploymentFact & { service: string })[]>;
   ping(): Promise<void>;
 }
-interface ApiKeyRepo { findActiveByHash(hash: string): Promise<ApiKey | null>; touch(id: string): Promise<void>; /* create/revoke used by CLI */ }
+interface ApiKeyRepo { create(key: NewApiKey): Promise<{ id: string }>; findActiveByHash(hash: string): Promise<ApiKeyRecord | null>; findActiveByPrefix(prefix: string): Promise<ApiKeyRecord[]>; touch(id: string, at: Date): Promise<void>; revoke(id: string, at: Date): Promise<void>; } // create/revoke/findActiveByPrefix serve the CLI
 interface CompareCache { get(repo: string, base: string, head: string): Promise<CompareResult | null>; put(repo: string, base: string, head: string, r: CompareResult): Promise<void>; }
 interface GitHubGateway {
   compare(repo: string, base: string, head: string): Promise<CompareResult>;

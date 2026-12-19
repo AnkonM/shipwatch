@@ -26,8 +26,8 @@
     "test:coverage": "vitest run --coverage",
     "mutate": "stryker run",
     "seed": "node scripts/not-yet.mjs seed T3.8",
-    "key:create": "node scripts/not-yet.mjs key:create T2.4",
-    "key:revoke": "node scripts/not-yet.mjs key:revoke T2.4",
+    "key:create": "tsx --env-file-if-exists=.env server/src/cli/keyCreate.ts",
+    "key:revoke": "tsx --env-file-if-exists=.env server/src/cli/keyRevoke.ts",
     "smoke": "node scripts/not-yet.mjs smoke T5.3"
   },
   "devDependencies": {
