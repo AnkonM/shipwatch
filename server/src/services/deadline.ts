@@ -1,3 +1,6 @@
+/** One time budget for a read that may wait on GitHub (overview, service page); docs/02 resilience 4. */
+export const READ_BUDGET_MS = 8000;
+
 /** A point in time that a request must not outlast, as a promise that resolves when it passes. */
 export interface Deadline {
   expired: Promise<void>;

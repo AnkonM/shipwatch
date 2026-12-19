@@ -8,8 +8,8 @@ import { FakeDeploymentsRepo } from "../../test/fakes/deploymentsRepo.js";
 import { FakeGitHub } from "../../test/fakes/githubGateway.js";
 import { createLogger } from "../logger.js";
 import { createCompareService } from "./compare.js";
-import type { Deadline } from "./deadline.js";
-import { OVERVIEW_BUDGET_MS, createOverviewService } from "./overview.js";
+import { READ_BUDGET_MS, type Deadline } from "./deadline.js";
+import { createOverviewService } from "./overview.js";
 import { GitHubRateLimitError, GitHubUnavailableError, type NewDeployment } from "./ports.js";
 
 const NOW = new Date("2026-12-18T12:00:00.000Z");
@@ -439,14 +439,14 @@ describe("overview: when GitHub or the cache fails", () => {
 
 describe("overview: the time budget", () => {
   it("allows 8 seconds in all", () => {
-    expect(OVERVIEW_BUDGET_MS).toBe(8000);
+    expect(READ_BUDGET_MS).toBe(8000);
   });
 
   it("shows pairs that have not finished as unavailable and keeps the ones that have", async () => {
     let expire = () => {};
     let cancelled = false;
     const deadline = (ms: number): Deadline => {
-      expect(ms).toBe(OVERVIEW_BUDGET_MS);
+      expect(ms).toBe(READ_BUDGET_MS);
       return {
         expired: new Promise<void>((resolve) => (expire = resolve)),
         cancel: () => (cancelled = true),

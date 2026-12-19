@@ -6,9 +6,8 @@ import { deriveTimeline } from "../domain/timeline.js";
 import { NotFoundError } from "../errors.js";
 import type { Logger } from "../logger.js";
 import type { CompareService } from "./compare.js";
-import { systemDeadline, type MakeDeadline } from "./deadline.js";
+import { READ_BUDGET_MS, systemDeadline, type MakeDeadline } from "./deadline.js";
 import { loadEnvironments, loadFacts } from "./history.js";
-import { OVERVIEW_BUDGET_MS } from "./overview.js";
 import type { Clock, DeploymentsRepo } from "./ports.js";
 import { buildServiceView } from "./serviceView.js";
 
@@ -78,7 +77,7 @@ export function createServiceDetailService(deps: {
     async get(name, log = deps.logger) {
       const now = clock.now();
       const repo = await repoOrNotFound(name);
-      const budget = makeDeadline(OVERVIEW_BUDGET_MS);
+      const budget = makeDeadline(READ_BUDGET_MS);
       try {
         const [facts, environments] = await Promise.all([
           loadFacts(deploymentsRepo, name, now),

@@ -156,7 +156,7 @@ Validation rules: `MONGO_URL` must start with `mongodb://` or `mongodb+srv://`; 
 1. Ingest depends only on Mongo.
 2. Compare results are cached by `(repo, baseSha, headSha)` forever (commits are immutable); errors are never cached. Simultaneous requests for one pair share a single GitHub call, and a cache that cannot be read or written never fails a request.
 3. GitHub calls (compare, pull request and SHA lookups together): ≤4 concurrent; 5 s timeout for each attempt; a 5xx or network failure gets one retry, a timeout gets none. The gateway and the compare service only raise typed errors. The read services turn them into `diff.state = "unavailable"` (overview, detail), `commitCount: null` (changes) or `contained: null` (lookup); lookup by PR is the one place that answers 502. A compare GitHub cannot find (for example a force-pushed SHA) is treated the same way. Not-found results are not cached, so such a pair asks GitHub again on every render (known limitation).
-4. Every read path returns partial data over failing entirely. The overview has one overall time budget of 8 seconds; a pair whose compare has not finished by then is shown as `unavailable` and the rest of the response is returned.
+4. Every read path returns partial data over failing entirely when **GitHub** fails. A MongoDB failure is different: there is nothing to show, so the read answers 500 `INTERNAL` in the standard shape. The overview and the service page each have one overall time budget of 8 seconds (`READ_BUDGET_MS`); a pair whose compare has not finished by then is shown as `unavailable` and the rest of the response is returned.
 5. Request IDs in logs and `x-request-id` response header.
 
 ## Observability

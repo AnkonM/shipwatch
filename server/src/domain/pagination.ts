@@ -31,6 +31,8 @@ export function pageTimeline(
 ): TimelinePage {
   if (!Number.isInteger(limit) || limit < 1)
     throw new RangeError("limit must be a positive integer");
+  // Filters the whole list rather than searching for the cursor: it does not depend on the cursor's
+  // entry still existing, and a timeline is bounded by the 90-day window (ADR-0006), so it is small.
   const older = before === null ? newestFirst : newestFirst.filter((e) => isOlder(e, before));
   const entries = older.slice(0, limit);
   const last = entries.at(-1);
