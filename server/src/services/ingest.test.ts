@@ -222,12 +222,40 @@ describe("IngestService.record: idempotency", () => {
   });
 });
 
-describe("deriveIdempotencyKey", () => {
-  const base = { service: "api", environment: "staging", sha: sha("a"), deployedAt: T0 };
+describe("IngestService.record: derived idempotency key", () => {
+  it("stores a failed and a successful report for the same deployment moment as two facts", async () => {
+    const { ingest, repo } = setup();
 
-  it("is the SHA-256 of service, environment, sha and the ISO instant", () => {
+    const failed = await ingest.record(anEvent({ status: "failed" }));
+    const success = await ingest.record(anEvent({ status: "success" }));
+
+    expect([failed.duplicate, success.duplicate]).toEqual([false, false]);
+    expect(repo.rows.map((row) => row.status)).toEqual(["failed", "success"]);
+  });
+
+  it("still treats a repeat of the same report as a duplicate", async () => {
+    const { ingest, repo } = setup();
+
+    await ingest.record(anEvent({ status: "failed" }));
+    const again = await ingest.record(anEvent({ status: "failed" }));
+
+    expect(again.duplicate).toBe(true);
+    expect(repo.rows).toHaveLength(1);
+  });
+});
+
+describe("deriveIdempotencyKey", () => {
+  const base = {
+    service: "api",
+    environment: "staging",
+    sha: sha("a"),
+    status: "success" as const,
+    deployedAt: T0,
+  };
+
+  it("is the SHA-256 of service, environment, sha, status and the ISO instant", () => {
     const expected = createHash("sha256")
-      .update(`api|staging|${sha("a")}|2026-12-18T09:00:00.000Z`)
+      .update(`api|staging|${sha("a")}|success|2026-12-18T09:00:00.000Z`)
       .digest("hex");
 
     expect(deriveIdempotencyKey(base)).toBe(expected);
@@ -245,6 +273,7 @@ describe("deriveIdempotencyKey", () => {
     { field: "service", value: "web" },
     { field: "environment", value: "prod" },
     { field: "sha", value: sha("b") },
+    { field: "status", value: "failed" },
     { field: "deployedAt", value: minutesAfterT0(1) },
   ])("changes when the $field changes", ({ field, value }) => {
     expect(deriveIdempotencyKey({ ...base, [field]: value })).not.toBe(deriveIdempotencyKey(base));

@@ -323,6 +323,16 @@ describe("POST /deployments: idempotency", () => {
     expect(await stored()).toHaveLength(1);
   });
 
+  it("stores a failed and a successful report for the same moment as two rows", async () => {
+    const same = { idempotencyKey: undefined, deployedAt: "2026-12-01T10:00:00Z" };
+
+    const failed = await post(anEvent({ ...same, status: "failed" }));
+    const success = await post(anEvent({ ...same, status: "success" }));
+
+    expect([failed.status, success.status]).toEqual([201, 201]);
+    expect(await stored()).toHaveLength(2);
+  });
+
   it("stores exactly one row when 20 identical posts arrive at once", async () => {
     const responses = await Promise.all(Array.from({ length: 20 }, () => post(anEvent())));
 

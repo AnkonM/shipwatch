@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { DeploymentEvent } from "@shipwatch/shared";
+import type { DeploymentEvent, DeploymentStatus } from "@shipwatch/shared";
 import { ConflictError, ValidationError } from "../errors.js";
 import type { Clock, DeploymentsRepo, InsertResult } from "./ports.js";
 
@@ -11,16 +11,25 @@ export interface IngestService {
 }
 
 /**
- * The key for an event that brought none: the same deployment always hashes the same, however
- * its time was written (`…00Z`, `…00.000Z` and `+01:00` forms of one instant all match).
+ * The key for an event that brought none. The same report always hashes the same, however its time
+ * was written (`…00Z`, `…00.000Z` and `+01:00` forms of one instant all match). Status is part of
+ * it, so a failed and a successful report for the same moment are two facts, not one. The repo is
+ * not, because a service is pinned to one repo anyway.
  */
 export function deriveIdempotencyKey(event: {
   service: string;
   environment: string;
   sha: string;
+  status: DeploymentStatus;
   deployedAt: Date;
 }): string {
-  const text = [event.service, event.environment, event.sha, event.deployedAt.toISOString()];
+  const text = [
+    event.service,
+    event.environment,
+    event.sha,
+    event.status,
+    event.deployedAt.toISOString(),
+  ];
   return createHash("sha256").update(text.join("|")).digest("hex");
 }
 
