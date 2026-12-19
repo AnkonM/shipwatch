@@ -7,6 +7,7 @@ import { errorHandler } from "./http/middleware/error.js";
 import { requireApiKey } from "./http/middleware/auth.js";
 import { requestId } from "./http/middleware/requestId.js";
 import { deploymentsRouter } from "./http/routes/deployments.js";
+import { lookupRouter } from "./http/routes/lookup.js";
 import { overviewRouter } from "./http/routes/overview.js";
 import { servicesRouter } from "./http/routes/services.js";
 import { healthRouter } from "./http/routes/health.js";
@@ -14,6 +15,7 @@ import type { Logger } from "./logger.js";
 import { createCompareService } from "./services/compare.js";
 import type { MakeDeadline } from "./services/deadline.js";
 import { createIngestService } from "./services/ingest.js";
+import { createLookupService } from "./services/lookup.js";
 import { createOverviewService } from "./services/overview.js";
 import { createServiceDetailService } from "./services/serviceDetail.js";
 import type {
@@ -66,10 +68,12 @@ export function createApp(deps: AppDeps): Express {
   };
   const overview = createOverviewService(reads);
   const detail = createServiceDetailService(reads);
+  const lookup = createLookupService({ ...reads, gateway: deps.gateway });
 
   app.use(API_PREFIX, healthRouter(deps.deploymentsRepo));
   app.use(API_PREFIX, overviewRouter({ overview, logger: deps.logger }));
   app.use(API_PREFIX, servicesRouter({ detail, logger: deps.logger }));
+  app.use(API_PREFIX, lookupRouter({ lookup, logger: deps.logger }));
   app.use(
     API_PREFIX,
     deploymentsRouter({
