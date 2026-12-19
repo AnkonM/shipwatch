@@ -122,6 +122,60 @@ describe("requireApiKey", () => {
     expect(repo.records[0]?.lastUsedAt).toEqual(clock.now());
   });
 
+  describe("recording the last use", () => {
+    const secondsBefore = (clock: FixedClock, seconds: number) =>
+      new Date(clock.now().getTime() - seconds * 1000);
+    const use = async (app: ReturnType<typeof setup>["app"], key: string) => {
+      await request(app).get("/protected").set("x-api-key", key);
+      await new Promise((resolve) => setImmediate(resolve));
+    };
+
+    it("writes it for a key that has never been used", async () => {
+      const { app, repo } = setup();
+      const key = await issued(repo);
+
+      await use(app, key);
+
+      expect(repo.touchCalls).toBe(1);
+    });
+
+    it("skips the write when the stored value is under 60 seconds old", async () => {
+      const { app, repo, clock } = setup();
+      const key = await issued(repo);
+      const recent = secondsBefore(clock, 59);
+      if (repo.records[0]) repo.records[0].lastUsedAt = recent;
+
+      await use(app, key);
+
+      expect(repo.touchCalls).toBe(0);
+      expect(repo.records[0]?.lastUsedAt).toEqual(recent);
+    });
+
+    it("writes it again once the stored value is 60 seconds old", async () => {
+      const { app, repo, clock } = setup();
+      const key = await issued(repo);
+      if (repo.records[0]) repo.records[0].lastUsedAt = secondsBefore(clock, 60);
+
+      await use(app, key);
+
+      expect(repo.touchCalls).toBe(1);
+      expect(repo.records[0]?.lastUsedAt).toEqual(clock.now());
+    });
+
+    it("writes only once for a burst of requests, then again after the minute passes", async () => {
+      const { app, repo, clock } = setup();
+      const key = await issued(repo);
+
+      await use(app, key);
+      await use(app, key);
+      await use(app, key);
+      clock.set(new Date(clock.now().getTime() + 61_000));
+      await use(app, key);
+
+      expect(repo.touchCalls).toBe(2);
+    });
+  });
+
   it("still answers when recording the last use fails, and logs it without the key", async () => {
     const { app, repo, logText } = setup();
     const key = await issued(repo);

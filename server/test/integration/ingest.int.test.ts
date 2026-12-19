@@ -63,6 +63,38 @@ beforeEach(async () => {
   key = (await issueApiKey(apiKeyRepo, clock, "ci")).key;
 });
 
+/** The touch is not awaited by the request, so poll briefly for it to land. */
+async function lastUsedAt(): Promise<Date | undefined> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const doc = await db.connection.collection("apikeys").findOne({});
+    if (doc?.lastUsedAt) return doc.lastUsedAt as Date;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return undefined;
+}
+
+describe("POST /deployments: last use of a key", () => {
+  it("records it at most once a minute", async () => {
+    const start = clock.now();
+    try {
+      await post(anEvent({ idempotencyKey: "use-1" }));
+      expect(await lastUsedAt()).toEqual(start);
+
+      clock.set(new Date(start.getTime() + 30_000));
+      await post(anEvent({ idempotencyKey: "use-2" }));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(await lastUsedAt()).toEqual(start);
+
+      clock.set(new Date(start.getTime() + 61_000));
+      await post(anEvent({ idempotencyKey: "use-3" }));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(await lastUsedAt()).toEqual(clock.now());
+    } finally {
+      clock.set(start);
+    }
+  });
+});
+
 describe("POST /deployments: authentication", () => {
   it("answers 401 for a missing key and stores nothing", async () => {
     const res = await post(anEvent(), null);
