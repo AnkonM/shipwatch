@@ -106,3 +106,20 @@ describe("buildChangelog", () => {
     );
   });
 });
+
+describe("buildChangelog edge cases", () => {
+  it("orders commits by instant, not by the text of the date", () => {
+    // Protects: dates with different UTC offsets are compared as moments in time.
+    const out = buildChangelog([
+      pending("feat: second", { date: "2025-01-01T00:30:00Z" }),
+      pending("feat: first", { date: "2025-01-01T01:00:00+02:00" }),
+    ]);
+    expect(out.split("\n").slice(1)).toEqual(["- first — ankon", "- second — ankon"]);
+  });
+
+  it("appends only the PR numbers the title does not already mention", () => {
+    // Protects: partial de-duplication keeps the missing numbers and drops the repeated one.
+    const out = buildChangelog([pending("fix: x (#1)", { prNumbers: [1, 2] })]);
+    expect(out).toBe("## Fixes\n- x (#1) (#2) — ankon");
+  });
+});

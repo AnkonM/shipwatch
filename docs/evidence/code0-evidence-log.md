@@ -59,21 +59,66 @@
 **Outcome (plain words):**
 
 ## Use 2 — Test Writer + mutation testing
-**Method:** Stryker (version ___) / manual mutation sample (say which and why)
+**Method:** Stryker 10.1.1 with `@stryker-mutator/vitest-runner` 10.1.1 (Vitest 5.1.2), `coverageAnalysis: perTest`; the manual sample fallback was not needed. Command: `npm run mutate` (about 18 s per run, 2026-12-19).
 | File | Mutation score S0 (mine) | S1 (after Code0 tests) | Surviving mutants killed | Tests proposed | Accepted | Edited | Rejected |
 |---|---|---|---|---|---|---|---|
-| envOrder | | | | | | | |
-| timeline | | | | | | | |
-| staleness | | | | | | | |
-| pending | | | | | | | |
-| containment | | | | | | | |
-| suspects | | | | | | | |
-| **Total** | | | | | | | |
-Coverage before → after (domain): ___ → ___
-**Rejected tests and reasons:**
+| envOrder | 92.86 (13/14) | 92.86 (13/14) | 0 | not run |  |  |  |
+| timeline | 90.14 (64/71) | 94.37 (67/71) | 3 | 25 | 5 | 1 | 19 |
+| staleness | 97.30 (36/37) | 97.30 (36/37) | 0 | not run |  |  |  |
+| pending | 96.92 (63/65) | 100.00 (65/65) | 2 | 37 | 8 | 0 | 29 |
+| containment | 100.00 (10/10) | 100.00 (10/10) | 0 | not run |  |  |  |
+| suspects | 91.46 (75/82) | 91.46 (75/82) | 0 | not run |  |  |  |
+| sha | 94.44 (17/18) | 100.00 (18/18) | 1 | 22 | 1 | 0 | 21 |
+| changelog | 95.00 (57/60) | 95.00 (57/60) | 0 | 15 | 2 | 0 | 13 |
+| **Total** | **93.84 (335/357)** | **95.52 (341/357)** | **6** | **99** | **16** | **1** | **82** |
+S1 = accepted Test Writer tests on unchanged production code. After the two bug fixes below and one pinning test: **95.53% (342/358)**; the fix added one mutant, which is killed.
+Coverage before → after (domain): 100% lines / 96.59% branches → 100% lines / 96.59% branches. Coverage did not move while the mutation score did: the gaps were weak assertions, not unexecuted code.
+
+**S0 survivors, my triage before running Test Writer** (22 survived, 0 no coverage, 0 timeouts). Made before Test Writer ran and reported in the M1 review; committed here with the results. It is the baseline Test Writer is compared against (like "My review notes" in Use 4). The last column was filled in after the run.
+| File:line | Mutant | My verdict | Killed by Test Writer? |
+|---|---|---|---|
+| timeline.ts:13 | time comparison skipped (sort by id only) | **real gap**: every fixture had ids in time order | yes |
+| timeline.ts:33 | failed shas also recorded as success history | **real gap**: no test for B(failed), B → `[failed, deploy]` | yes |
+| timeline.ts:44 | empty default state `{}` | **real gap**: tests read `live?.id ?? null`, so `undefined` passed for `null` | yes |
+| pending.ts:23 | `<= 9` digits → `< 9` | **real gap**: no 9-digit PR number case | yes |
+| pending.ts:8 | `^` dropped from the Merge pattern | **real gap**: no "Merge pull request #n" mid-line | yes |
+| sha.ts:8 | `toLowerCase` → `toUpperCase` | **real gap**: the `sha("a")` fixture has no hex letters | yes |
+| changelog.ts:3 | `^` dropped from the type regex | **real gap**: no title with `word: ` later in the text | **no** |
+| changelog.ts:3 | `$` dropped | equivalent (`.*` is greedy) | no |
+| changelog.ts:21 | `type !== undefined` check → true | equivalent | no |
+| envOrder.ts:12 | unknown-env filter removed | equivalent (the Set already de-duplicates) | no |
+| staleness.ts:16 | `<= 0` → `< 0` | equivalent (age 0 gives 0 / ok either way) | no |
+| suspects.ts:54, 69 (×2) | kind / status checks weakened | equivalent: a failed fact always has kind `failed` | no |
+| suspects.ts:78 | `service !== undefined` → true | equivalent | no |
+| suspects.ts:107–108 (×3) | equal-service tie-break | equivalent: unobservable | no |
+| timeline.ts:14, 15 | equal-id tie paths | equivalent: ids are unique | no |
+| timeline.ts:31 | `?? []` default | equivalent | no |
+| timeline.ts:63 | optional chaining | equivalent: index always in range | no |
+
+Summary: 7 real gaps, 15 equivalent. Test Writer killed 6 of the 7 real gaps and none of the 15 equivalents, which supports those verdicts.
+
+**Run details:** Test Writer ran on `timeline.ts`, `pending.ts`, `sha.ts` and `changelog.ts` (the files with real gaps). All 99 proposed tests passed against the existing code; no production code was changed. To attribute kills, I ran Stryker once with `disableBail` so every killing test is recorded, then decided each test.
+**Accepted (17):** 7 tests kill a previously surviving mutant; 10 protect a documented docs/04 edge no existing test covered (per-environment sha history, nearest previous success, 10-digit boundary, bare `#12` not a PR, appearance order not numeric, oversized number skipped without stopping, title measured after trim, PR number taken from the untruncated line, changelog ordered by instant across UTC offsets, partial PR de-duplication).
+**Edited (1):** "returns the nearest success, not the oldest" moved its fixture from describe level (built at file load, so one failure breaks the whole file) into the test.
+
+**Rejected tests and reasons (82):**
+| Reason | Count | Examples |
+|---|---|---|
+| Duplicates an existing table row or test | 63 | ahead 9 / 24 / 25 / 400 levels (levelForAhead table), redeploy and rollback variants, tie-break variants, non-hex and whitespace variants of the same regex rule |
+| Pins behaviour docs/04 does not specify | 15 | case-insensitive `Feat:`, empty or spaced scopes, idempotent `normalizeSha`, `shortSha` of a short input, lowercase "merge pull request", `(#007)` → 7, `#12` not matched inside `#123` |
+| Repeats invariant 4, already enforced by `deepFreeze` | 3 | "does not change the order of the array it is given" |
+| Coupled to an error-message wording | 1 | `toThrow(/40 hex/)` |
+
+Noise rate: 82 of 99 (83%) rejected, mostly duplicates; every proposed test passed and none was wrong.
+
 **Bugs found in my implementation (and by whom: me / Test Writer / Bug Hunter):**
-**Independent verification:** (each accepted test killed a mutant or protects a documented edge — how confirmed)
-**Outcome:**
+1. **Emoji split by title truncation**, found by Test Writer (in its written output). `toPendingCommit` cut at 119 UTF-16 units, leaving a lone surrogate before `…`. Reproduced with a failing test (`😀` at the cut gave `�…`); fixed by cutting on code points (`fix(domain): truncate pending titles on code point boundaries`). Remaining limit: a multi-part emoji (flag, family) can still be cut between its parts; the text stays valid.
+2. **Padded merge commits lost their PR number**, raised during the Test Writer review. The title used the trimmed first line but PR extraction did not, so `"  Merge pull request #45 …"` showed `#45` in its title with no PR number. Failing test first; fixed with one shared trimmed-subject helper (`fix(domain): read merge PR numbers from the trimmed first line`).
+
+Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run length is checked before the value; a hand-made value-only variant fails the new test. Bug Hunter was not used: both failures were diagnosed directly from their failing tests.
+
+**Independent verification:** each "kills a mutant" verdict comes from Stryker's `killedBy` list in the attribution run (bail disabled), not from the test's comment; each "documented edge" verdict cites the docs/04 sentence and was checked against existing tests for duplication. S0, S1 and the final score come from normal `npm run mutate` runs.
+**Outcome:** S0 93.84% → S1 95.52%: Test Writer closed 6 of the 7 real gaps I had identified and surfaced one real bug (emoji truncation) that neither my tests nor mutation testing had found. Cost: triaging 99 proposals to keep 17 (83% noise). Use 2 repeats for the client components in M4.
 
 ## Use 3 — Security Reviewer
 **Canary list (sealed before running; planted flaws a–f):**

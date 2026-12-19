@@ -125,3 +125,84 @@ describe("summarizeCompare", () => {
     expect(() => summarizeCompare(deepFreeze(aCompare()), deepFreeze({ ...cfg }))).not.toThrow();
   });
 });
+
+describe("extractPrNumbers edge cases", () => {
+  it.each([
+    // Protects: the 9-digit upper bound of the accepted range is inclusive.
+    { name: "accepts the largest 9-digit number", message: "(#999999999)", expected: [999999999] },
+    // Protects: the first 10-digit run is already out of range.
+    { name: "ignores a 10-digit number", message: "(#1000000000)", expected: [] },
+    // Protects: only the parenthesised form counts, so issue-style mentions are not PRs.
+    { name: "ignores a bare #number without parentheses", message: "fix #12", expected: [] },
+    // Protects: the merge-commit pattern is anchored to the start of the subject.
+    {
+      name: "ignores a merge-commit phrase that is not at the start",
+      message: "Revert Merge pull request #45 from a/b",
+      expected: [],
+    },
+    // Protects: order of appearance, not numeric order.
+    {
+      name: "keeps appearance order rather than sorting",
+      message: "feat (#9) (#2)",
+      expected: [9, 2],
+    },
+    // Protects: one out-of-range number does not hide valid ones around it.
+    {
+      name: "skips an oversized number and still reads the others",
+      message: "(#5) (#12345678901) (#6)",
+      expected: [5, 6],
+    },
+  ])("$name", ({ message, expected }) => {
+    expect(extractPrNumbers(message)).toEqual(expected);
+  });
+});
+
+describe("extractPrNumbers digit-run rule", () => {
+  it("ignores a zero-padded number longer than 9 digits even though its value is small", () => {
+    // docs/04: longer digit runs are ignored; the run length is checked before the value.
+    expect(extractPrNumbers("fix (#0000000001)")).toEqual([]);
+  });
+});
+
+describe("extractPrNumbers reads the same line as the title", () => {
+  it("reads a merge-commit subject that has leading whitespace", () => {
+    // The title is the trimmed first line, so the PR number must come from that same line.
+    expect(extractPrNumbers("  Merge pull request #45 from a/b")).toEqual([45]);
+  });
+
+  it("gives a padded merge commit the PR number its title shows", () => {
+    const pending = toPendingCommit(
+      aCommit({ message: "\tMerge pull request #45 from a/b\n\nbody" }),
+    );
+    expect(pending.title).toBe("Merge pull request #45 from a/b");
+    expect(pending.prNumbers).toEqual([45]);
+  });
+});
+
+describe("toPendingCommit edge cases", () => {
+  it("measures the title length after trimming whitespace", () => {
+    // Protects: padding around a 120-character title must not trigger truncation.
+    const title = "x".repeat(120);
+    expect(toPendingCommit(aCommit({ message: `  ${title}  ` })).title).toBe(title);
+  });
+
+  it("never cuts an emoji in half when truncating", () => {
+    // Bug reported by Code0 Test Writer: slicing UTF-16 units left a lone surrogate before the "…".
+    const title = toPendingCommit(aCommit({ message: `${"x".repeat(118)}😀yyy` })).title;
+    expect(title).toBe(`${"x".repeat(118)}😀…`);
+    // \p{Cs} matches only an unpaired surrogate in a "u" regex.
+    expect(title).not.toMatch(/\p{Cs}/u);
+  });
+
+  it("counts an emoji as one character toward the 120 limit", () => {
+    // 119 letters + 1 emoji is 120 characters (121 UTF-16 units), so nothing is cut.
+    const message = `${"x".repeat(119)}😀`;
+    expect(toPendingCommit(aCommit({ message })).title).toBe(message);
+  });
+
+  it("still collects a PR number that sits in the truncated part of the title", () => {
+    // Protects: PR numbers come from the full first line, not from the shortened title.
+    const raw = aCommit({ message: `${"x".repeat(130)} (#77)` });
+    expect(toPendingCommit(raw).prNumbers).toEqual([77]);
+  });
+});

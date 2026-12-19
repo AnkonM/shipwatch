@@ -9,6 +9,6 @@
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
   "thresholds": { "high": 85, "low": 70, "break": null },
   "tempDirName": "reports/.stryker-tmp",
-  "ignorePatterns": ["reports", "coverage", "docs", "**/dist", ".claude"],
+  "ignorePatterns": ["reports", "coverage", "docs", "**/dist"],
   "cleanTempDir": true
 }
