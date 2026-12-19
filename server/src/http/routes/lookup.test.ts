@@ -113,6 +113,16 @@ describe("GET /lookup", () => {
     expect(errorOf(res).code).toBe("UPSTREAM_ERROR");
   });
 
+  it("answers 502 when GitHub says a PR is merged but gives no merge commit", async () => {
+    const t = await withDev();
+    t.github.whenPullRequest(REPO, 7, { ...mergedPr, number: 7, mergeCommitSha: null });
+
+    const res = await contractAgent(t.app).get(URL).query({ service: "api", pr: 7 });
+
+    expect(res.status).toBe(502);
+    expect(errorOf(res).code).toBe("UPSTREAM_ERROR");
+  });
+
   it.each([
     { name: "neither pr nor sha", query: "service=api", path: "pr" },
     { name: "both pr and sha", query: "service=api&pr=1&sha=abcdef1", path: "pr" },

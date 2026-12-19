@@ -1,6 +1,6 @@
 import { ChangesResponseSchema } from "@shipwatch/shared";
 import { describe, expect, it } from "vitest";
-import { aCompare, aConfig, aDeployment, sha } from "../../test/builders.js";
+import { aCommit, aCompare, aConfig, aDeployment, sha } from "../../test/builders.js";
 import { expectContract } from "../../test/contract.js";
 import { InMemoryCompareCache } from "../../test/fakes/compareCache.js";
 import { FixedClock } from "../../test/fakes/clock.js";
@@ -249,6 +249,13 @@ describe("changes: how suspects are ordered", () => {
   });
 });
 
+async function withPreviousForTruncation() {
+  const world = setup();
+  await world.deploy({ sha: sha("old"), deployedAt: daysBefore(1) });
+  await world.deploy({ sha: sha("new"), deployedAt: minutesBefore(10) });
+  return world;
+}
+
 describe("changes: how many commits each deploy brought", () => {
   async function withPrevious() {
     const world = setup();
@@ -293,6 +300,19 @@ describe("changes: how many commits each deploy brought", () => {
     expect(world.github.calls.compare).toEqual([
       { repo: "acme/web", base: sha("old"), head: sha("new") },
     ]);
+  });
+
+  it("uses the real number of commits ahead when GitHub listed only the first 250", async () => {
+    const world = await withPreviousForTruncation();
+    const commits = Array.from({ length: 250 }, () => aCommit());
+    world.github.whenCompare(
+      REPO,
+      sha("old"),
+      sha("new"),
+      aCompare({ aheadBy: 300, totalCommits: 300, commits }),
+    );
+
+    expect((await world.ask()).suspects[0]?.commitCount).toBe(300);
   });
 
   it("asks about each service's own repo when services live in different repos", async () => {
@@ -416,6 +436,70 @@ describe("changes: how many commits each deploy brought", () => {
       ["fast", 3],
       ["slow", null],
     ]);
+  });
+});
+
+describe("changes: what it asks the database for", () => {
+  it("reads events only up to `at`, since later ones cannot matter", async () => {
+    const { repo, ask } = setup();
+    const asked: [Date, Date][] = [];
+    const original = repo.recentAll.bind(repo);
+    repo.recentAll = (since: Date, until: Date) => {
+      asked.push([since, until]);
+      return original(since, until);
+    };
+
+    await ask({ at: minutesBefore(30) });
+
+    expect(asked).toEqual([[daysBefore(90, minutesBefore(30)), minutesBefore(30)]]);
+  });
+
+  it("ignores events after `at` even if the database hands them over", async () => {
+    const { repo, deploy, ask } = setup();
+    await deploy({ sha: sha("in"), deployedAt: minutesBefore(10) });
+    await deploy({ sha: sha("later"), deployedAt: new Date(AT.getTime() + 60_000) });
+    const original = repo.recentAll.bind(repo);
+    repo.recentAll = (since: Date) => original(since, new Date(AT.getTime() + 3_600_000));
+
+    const result = await ask();
+
+    expect(result.suspects.map((s) => s.sha)).toEqual([sha("in")]);
+  });
+
+  it("groups a service's events without copying its list once for each event", async () => {
+    // Counts the steps of every array iteration during the call. Copying the growing list per
+    // event (the old code) is quadratic: millions of steps for 3000 events, against a few tens of
+    // thousands when each event is just appended. Failed events keep deriveTimeline's own work out
+    // of the count, and no clock is read.
+    const { repo, ask } = setup();
+    const events = 3000;
+    for (let i = 0; i < events; i++) {
+      repo.rows.push(
+        aDeployment({ repo: REPO, status: "failed", deployedAt: minutesBefore(1 + (i % 100)) }),
+      );
+    }
+    const original = Array.prototype[Symbol.iterator];
+    let steps = 0;
+    Array.prototype[Symbol.iterator] = function () {
+      const inner = original.call(this) as IterableIterator<unknown>;
+      return {
+        next: () => {
+          steps += 1;
+          return inner.next();
+        },
+        [Symbol.iterator]() {
+          return this;
+        },
+      } as ReturnType<typeof original>;
+    };
+    try {
+      steps = 0;
+      await ask();
+    } finally {
+      Array.prototype[Symbol.iterator] = original;
+    }
+
+    expect(steps).toBeLessThan(20 * events);
   });
 });
 

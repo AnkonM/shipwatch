@@ -50,17 +50,21 @@ export function createChangesService(deps: {
       const environment = query.environment ?? config.envOrder.at(-1) ?? "";
 
       // History is read relative to `at`, so a time long ago still sees the deploys around it and
-      // the one before them (ADR-0006), as long as that one is within 90 days.
+      // the one before them (ADR-0006), as long as that one is within 90 days. Nothing after `at`
+      // can matter to what came before it, so it is not read.
       const since = new Date(query.at.getTime() - HISTORY_WINDOW_DAYS * DAY_MS);
       const [services, facts] = await Promise.all([
         deploymentsRepo.listServices(),
-        deploymentsRepo.recentAll(since),
+        deploymentsRepo.recentAll(since, query.at),
       ]);
       const repoOf = new Map(services.map((s) => [s.name, s.repo]));
 
       const byService = new Map<string, DeploymentFact[]>();
       for (const { service, ...fact } of facts) {
-        byService.set(service, [...(byService.get(service) ?? []), fact]);
+        // Append, never copy: the list can hold thousands of events.
+        const list = byService.get(service);
+        if (list) list.push(fact);
+        else byService.set(service, [fact]);
       }
       const candidates: SuspectCandidate[] = [...byService].flatMap(([service, serviceFacts]) =>
         withPreviousSha(deriveTimeline(serviceFacts)).map((entry) => ({ ...entry, service })),

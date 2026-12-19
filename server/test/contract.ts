@@ -98,6 +98,7 @@ const VERBS: readonly Verb[] = ["get", "post", "put", "patch", "delete"];
  * supertest, except that every successful response is checked against its route's schema before
  * the test sees it, and a successful response from a route with no schema fails the test. Use it
  * in place of `request(app)` for the real app, so no 2xx body can escape the contract (docs/05).
+ * It checks when the request is awaited; a test that sends with `.end(callback)` is not checked.
  */
 export function contractAgent(app: Express) {
   const agent = request(app);

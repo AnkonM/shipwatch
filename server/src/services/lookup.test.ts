@@ -270,6 +270,21 @@ describe("lookup by commit", () => {
     expect(result.target.sha).toBe(TARGET);
   });
 
+  it("cannot tell a full sha that does not exist from one that is just unreachable: every environment is unavailable", async () => {
+    const world = await devAndStaging();
+    world.github.whenCompare(REPO, TARGET, DEV, new GitHubNotFoundError());
+    world.github.whenCompare(REPO, TARGET, STAGING, new GitHubNotFoundError());
+
+    const result = await world.bySha(TARGET);
+
+    expect(world.github.calls.resolveSha).toHaveLength(0);
+    expect(result.state).toBe("ok");
+    expect(result.environments.slice(0, 2).map((e) => [e.contained, e.reason])).toEqual([
+      [null, "unavailable"],
+      [null, "unavailable"],
+    ]);
+  });
+
   it("is not found for a commit GitHub does not have", async () => {
     const world = await devAndStaging();
     world.github.whenResolve(REPO, "abcdef1", new GitHubNotFoundError());

@@ -75,6 +75,7 @@ export function createLookupService(deps: {
         merged: true,
       };
     }
+    // The route guarantees exactly one of `pr` and `sha`, so after the PR branch above it is `sha`.
     const ref = (query.sha ?? "").toLowerCase();
     const full =
       ref.length === 40

@@ -108,8 +108,8 @@ export class MongoDeploymentsRepo implements DeploymentsRepo {
     return docs.map(toFact);
   }
 
-  async recentAll(since: Date): Promise<(DeploymentFact & { service: string })[]> {
-    const docs = await this.model.find({ deployedAt: { $gte: since } }).lean();
+  async recentAll(since: Date, until: Date): Promise<(DeploymentFact & { service: string })[]> {
+    const docs = await this.model.find({ deployedAt: { $gte: since, $lte: until } }).lean();
     return docs.map((doc) => ({ ...toFact(doc), service: doc.service }));
   }
 
