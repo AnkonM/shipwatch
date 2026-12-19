@@ -28,7 +28,7 @@ flowchart TB
 Rules: arrows only point downward; `domain` imports nothing outside itself (and `shared` types); services depend on **ports** (interfaces) and receive implementations via `createApp(deps)`. This makes every service testable with in-memory fakes, and integration tests swap only the GitHub gateway.
 
 ## Dependency injection
-`createApp({ deploymentsRepo, apiKeyRepo, compareCache, github, clock, config, logger })` returns an Express app. `main.ts` wires real implementations; tests wire fakes. `Clock` is `{ now(): Date }` — tests use a fixed clock.
+`createApp({ deploymentsRepo, apiKeyRepo, compareCache, github, clock, config, logger, clientDir? })` returns an Express app. When `clientDir` holds an `index.html` (production: `client/dist`, found relative to the server file so it works from source and from the Docker layout), the app also serves the built client after every API route: hashed files under `/assets` are cached for a year, `index.html` is `no-cache`, any other non-`/api` GET without a file extension gets `index.html` (client-side routes), and `/api/*` keeps its JSON 404. In dev the folder is absent and Vite serves the client. `main.ts` wires real implementations; tests wire fakes. `Clock` is `{ now(): Date }` — tests use a fixed clock.
 
 ## Ports (`services/ports.ts`)
 ```ts
@@ -111,15 +111,16 @@ server/src/
   services/          ingest, overview, serviceDetail, lookup, changes, ports.ts
   repositories/      deployments, apiKeys, compareCache (+ in-memory fakes in test/)
   gateways/          github.ts (Octokit adapter; its typed errors live in services/ports.ts)
-  http/              routes/*.ts, middleware/{auth,error,requestId,rateLimit}.ts
+  http/              routes/*.ts, middleware/{auth,error,requestId,rateLimit}.ts, staticClient.ts
   seed/              plan.ts (pure), run.ts, args.ts: the demo-data story and its runner
   cli/               keyCreate.ts, keyList.ts, keyRevoke.ts, seed.ts
 server/test/         integration/, fixtures/github/, builders.ts, fakes/
 client/src/
-  api/               typed fetch client (parses with shared schemas)
-  components/        EnvGrid, EnvCell, StatusBadge, PendingList, Timeline, LookupBar, SuspectList
-  pages/             OverviewPage, ServicePage, ChangesPage
-  lib/               formatters (relative time, short sha)
+  api/               client.ts (getJson, ApiError, ContractError), endpoints.ts (one function per read endpoint, parsed with shared schemas)
+  components/        Layout, ErrorBoundary, Loading, EmptyState, ErrorState, QueryView, EnvGrid, EnvCell, StatusBadge, PendingList, Timeline, LookupBar, SuspectList
+  pages/             OverviewPage, ServicePage, ChangesPage, NotFoundPage
+  lib/               pure helpers (relative time, short sha, level presentation, datetime-local to ISO), query client
+  test/              jsdom setup, render helper
 shared/src/          schemas.ts (zod) → types
 ```
 
@@ -134,7 +135,7 @@ shared/src/          schemas.ts (zod) → types
 | Hardening | helmet, express-rate-limit | Standard, small |
 | GitHub | @octokit/rest behind a port | Mockable, swappable |
 | UI | React + Vite + React Router + TanStack Query | Fast dev, built-in caching/loading states |
-| Tests | Vitest everywhere, Supertest, mongodb-memory-server, Testing Library | One runner, fast |
+| Tests | Vitest everywhere, Supertest, mongodb-memory-server, Testing Library (react, user-event, jest-dom) on jsdom | One runner, fast |
 | Mutation | Stryker (domain only, on demand) | Evidence of test strength (docs/07) |
 
 ## Configuration (env → `config.ts`, validated at boot; app refuses to start on invalid values)

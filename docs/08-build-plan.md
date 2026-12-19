@@ -59,7 +59,7 @@ Total effort ≈ **22 focused hours** across 7 milestones; aim to finish in ~48 
 ## M4 — UI (≈5 h)
 | ID | Task | Acceptance |
 |---|---|---|
-| T4.1 | `feat(client): scaffold app shell, typed api client and query setup` | schema-parsed responses; error boundary |
+| T4.1 | `feat(client): scaffold app shell, typed api client and query setup` | schema-parsed responses; error boundary; the server serves the built client (`client/dist`, index.html fallback) |
 | T4.2 | `feat(client): add environment grid with status badges` | live/never/failed/stale cells; text+icon badges |
 | T4.3 | `feat(client): add service page with pending changes and timeline` | PR links, truncation note, rollback marks |
 | T4.4 | `feat(client): add commit and PR lookup bar` | yes/no/unknown/not-merged states |
