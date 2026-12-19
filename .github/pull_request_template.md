@@ -11,9 +11,6 @@
 - [ ] Behaviour/config/architecture changed → relevant `docs/` updated (or ADR added)
 - [ ] No new dependency (or justified here: …)
 
-## My review notes (written before running any AI reviewer)
-<!-- What would you flag in this diff? Keep this honest; it is the baseline for docs/evidence/code0-evidence-log.md Use 4 -->
-
 ## Code0 usage in this PR (if any)
 <!-- Which feature/agent, what it produced, what you verified independently, what you rejected -->
 
