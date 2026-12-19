@@ -36,3 +36,10 @@ describe("isHexPrefix", () => {
     expect(isHexPrefix(input)).toBe(expected);
   });
 });
+
+describe("normalizeSha edge cases", () => {
+  it("lowercases a sha that mixes upper and lower case", () => {
+    // Protects: every character is lowercased, not only fully upper-case input.
+    expect(normalizeSha(`AbCdEf${sha("a").slice(6)}`)).toBe(`abcdef${sha("a").slice(6)}`);
+  });
+});

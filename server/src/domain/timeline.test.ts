@@ -215,3 +215,64 @@ describe("previousSuccess", () => {
     expect(previousOf("4", { id: "missing" })).toBeNull();
   });
 });
+
+describe("deriveTimeline edge cases", () => {
+  it.each<{ name: string; facts: DeploymentFact[]; expected: TimelineKind[] }>([
+    {
+      // Protects: a failed attempt is not a success, so it cannot make a later same-sha deploy a redeploy.
+      name: "labels a success a deploy when only a failed attempt used its sha before",
+      facts: [fact("1", "b", 0, failed), fact("2", "b", 1)],
+      expected: ["failed", "deploy"],
+    },
+    {
+      // Protects: "most recent earlier success" skips failures, so A after A,B(failed) is a redeploy.
+      name: "labels a repeat of the last successful sha a redeploy even after a failure in between",
+      facts: [fact("1", "a", 0), fact("2", "b", 1, failed), fact("3", "a", 2)],
+      expected: ["deploy", "failed", "redeploy"],
+    },
+    {
+      // Protects: sha history is per environment; the same sha in two environments is two first deploys.
+      name: "labels the same sha in two environments a deploy in each",
+      facts: [fact("1", "a", 0), fact("2", "a", 1, prod)],
+      expected: ["deploy", "deploy"],
+    },
+  ])("$name", ({ facts, expected }) => {
+    expect(kinds(facts)).toEqual(expected);
+  });
+
+  it("puts a later-timestamped fact after an earlier one even when its id sorts first", () => {
+    // Protects: time wins over id; id only breaks exact-time ties.
+    const timeline = deriveTimeline(deepFreeze([fact("a", "x", 5), fact("b", "y", 0)]));
+    expect(timeline.map((e) => e.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("liveByEnvironment edge cases", () => {
+  it("keeps a failure in one environment out of another environment's state", () => {
+    // Protects: lastAttempt and live are tracked per environment, not per service.
+    const states = liveByEnvironment(
+      deriveTimeline(deepFreeze([fact("1", "a", 0), fact("2", "b", 1, { ...prod, ...failed })])),
+    );
+    expect(states.get("staging")?.lastAttempt).toBeNull();
+    expect(states.get("prod")?.live).toBeNull();
+    expect(states.get("prod")?.lastAttempt?.id).toBe("2");
+  });
+});
+
+describe("previousSuccess edge cases", () => {
+  it("returns the nearest success, not the oldest, for a later entry", () => {
+    // Protects: the immediately preceding success, not the oldest one, is returned.
+    const timeline = deriveTimeline(
+      deepFreeze([
+        fact("1", "a", 0),
+        fact("2", "a", 1),
+        fact("3", "b", 2, failed),
+        fact("4", "c", 3, prod),
+        fact("5", "a", 4),
+      ]),
+    );
+    const entry = timeline.find((e) => e.id === "5");
+    if (!entry) throw new Error("fixture has no entry 5");
+    expect(previousSuccess(timeline, entry)?.id).toBe("2");
+  });
+});
