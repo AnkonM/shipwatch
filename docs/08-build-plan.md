@@ -40,7 +40,7 @@ Total effort ≈ **22 focused hours** across 7 milestones; aim to finish in ~48 
 | T2.3 | `feat(server): add deployments repository with indexes` | unique key violation → typed error; repo tests |
 | T2.4 | `feat(server): add API keys with hashed storage and CLI` | `key:create` prints once; timing-safe compare; revoke works |
 | T2.5 | `feat(server): add POST /deployments with validation and idempotency` | integration matrix (docs/05 "Ingest") green |
-| T2.6 | `feat(server): add error mapping, request ids, redacted logging, ready probe` | standard error shape; key never in logs |
+| T2.6 | `feat(server): add error mapping, request ids, logging and ready probe` | standard error shape; request ids; key redacted, never in logs; ready probe |
 **Gate:** ingest matrix green; concurrent duplicate test passes.
 
 ## M3 — Reads and GitHub (≈4 h)
