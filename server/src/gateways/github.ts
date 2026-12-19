@@ -17,6 +17,11 @@ export interface GitHubGatewayOptions {
   timeoutMs?: number;
   /** For tests: lets them hand back an already-aborted signal instead of waiting on a real timer. */
   timeoutSignal?: (ms: number) => AbortSignal;
+  /**
+   * Gets one warning for each request that fails for good (not for a plain not-found), with the
+   * operation, the HTTP status and the error type. It never gets headers, the token or a cause.
+   */
+  logger?: { warn(fields: object, message: string): void };
 }
 
 const FULL_SHA = /^[0-9a-f]{40}$/;
@@ -50,10 +55,14 @@ function toGitHubError(err: unknown) {
   return new GitHubUnavailableError();
 }
 
-/** A timeout is not retried: the second try would double the wait for a caller on a budget. */
-function isRetryable(err: unknown): boolean {
+/**
+ * Only a 5xx or a network failure is retried. A request that ran out of time is not: the second
+ * try would double the wait for a caller on a budget. We ask our own signal rather than the error,
+ * because Octokit reports AbortSignal.timeout() as an ordinary status-500 failure.
+ */
+function isRetryable(err: unknown, signal: AbortSignal): boolean {
+  if (signal.aborted) return false;
   const failure = asFailure(err);
-  if (failure.name === "AbortError" || failure.name === "TimeoutError") return false;
   return failure.status === undefined || failure.status >= 500;
 }
 
@@ -75,13 +84,25 @@ export function createGitHubGateway(options: GitHubGatewayOptions = {}): GitHubG
   });
 
   /** One call with its own timeout; a 5xx or network failure is retried once, nothing else. */
-  async function call<T>(send: (request: { signal: AbortSignal }) => Promise<{ data: T }>) {
+  async function call<T>(
+    operation: string,
+    send: (request: { signal: AbortSignal }) => Promise<{ data: T }>,
+  ) {
     for (let attempt = 1; ; attempt++) {
+      const signal = timeoutSignal(timeoutMs);
       try {
-        return (await send({ signal: timeoutSignal(timeoutMs) })).data;
+        return (await send({ signal })).data;
       } catch (err) {
-        if (attempt === 1 && isRetryable(err)) continue;
-        throw toGitHubError(err);
+        if (attempt === 1 && isRetryable(err, signal)) continue;
+        const error = toGitHubError(err);
+        // A bad token or a missing permission also ends up "unavailable"; the status tells them apart.
+        if (!(error instanceof GitHubNotFoundError)) {
+          options.logger?.warn(
+            { operation, status: asFailure(err).status ?? null, error: error.name },
+            "GitHub request failed",
+          );
+        }
+        throw error;
       }
     }
   }
@@ -92,7 +113,7 @@ export function createGitHubGateway(options: GitHubGatewayOptions = {}): GitHubG
       if (!FULL_SHA.test(base) || !FULL_SHA.test(head)) {
         throw new Error("compare needs two full 40-character SHAs");
       }
-      const data = await call((request) =>
+      const data = await call("compare", (request) =>
         octokit.rest.repos.compareCommitsWithBasehead({
           ...splitRepo(repo),
           basehead: `${base}...${head}`,
@@ -115,7 +136,7 @@ export function createGitHubGateway(options: GitHubGatewayOptions = {}): GitHubG
     },
 
     async getPullRequest(repo, number): Promise<PullRequestInfo> {
-      const data = await call((request) =>
+      const data = await call("getPullRequest", (request) =>
         octokit.rest.pulls.get({ ...splitRepo(repo), pull_number: number, request }),
       );
       return {
@@ -130,7 +151,7 @@ export function createGitHubGateway(options: GitHubGatewayOptions = {}): GitHubG
 
     async resolveSha(repo, ref) {
       if (!SHA_PREFIX.test(ref)) throw new Error("resolveSha needs 7 to 40 hex characters");
-      const data = await call((request) =>
+      const data = await call("resolveSha", (request) =>
         octokit.rest.repos.getCommit({ ...splitRepo(repo), ref, request }),
       );
       return data.sha;

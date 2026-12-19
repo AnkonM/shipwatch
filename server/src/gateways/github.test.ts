@@ -190,6 +190,15 @@ describe("failures", () => {
     expect(requests).toHaveLength(1);
   });
 
+  it("does not retry a real AbortSignal.timeout, which Octokit reports as a status-500 error", async () => {
+    // Production uses AbortSignal.timeout, whose error is named TimeoutError, not AbortError.
+    const { fetch, requests } = scriptedFetch("hang", "hang");
+    const gateway = createGitHubGateway({ fetch, timeoutMs: 1 });
+
+    await expect(gateway.compare(REPO, BASE, HEAD)).rejects.toBeInstanceOf(GitHubUnavailableError);
+    expect(requests).toHaveLength(1);
+  });
+
   it("allows 5 seconds per request by default, or the configured time", async () => {
     const byDefault = setup([fixture("compare-ahead")]);
     const custom = setup([fixture("compare-ahead")], { timeoutMs: 1234 });
@@ -305,5 +314,54 @@ describe("resolveSha", () => {
 
     await expect(gateway.resolveSha(REPO, "main")).rejects.toThrow(/7 to 40/);
     expect(requests).toHaveLength(0);
+  });
+});
+
+describe("logging a failure", () => {
+  function logged(steps: Step[], token?: string) {
+    const lines: Record<string, unknown>[] = [];
+    const { fetch } = scriptedFetch(...steps);
+    const gateway = createGitHubGateway({
+      fetch,
+      token,
+      logger: { warn: (fields, message) => void lines.push({ ...fields, message }) },
+    });
+    return { gateway, lines };
+  }
+
+  it("records the HTTP status of a refusal, so a bad token is not mistaken for an outage", async () => {
+    const { gateway, lines } = logged([reply(401, { message: "Bad credentials" })], TOKEN);
+
+    await expect(gateway.compare(REPO, BASE, HEAD)).rejects.toBeInstanceOf(GitHubUnavailableError);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      operation: "compare",
+      status: 401,
+      error: "GitHubUnavailableError",
+    });
+    expect(JSON.stringify(lines)).not.toContain(TOKEN);
+  });
+
+  it("records a rate limit, and a network failure without a status", async () => {
+    const limited = logged([fixture("error-403-ratelimit")]);
+    await limited.gateway.compare(REPO, BASE, HEAD).catch(() => undefined);
+    const down = new TypeError("fetch failed");
+    const offline = logged([down, down]);
+    await offline.gateway.getPullRequest(REPO, 1).catch(() => undefined);
+
+    expect(limited.lines[0]).toMatchObject({ status: 403, error: "GitHubRateLimitError" });
+    expect(offline.lines[0]).toMatchObject({
+      operation: "getPullRequest",
+      error: "GitHubUnavailableError",
+    });
+  });
+
+  it("stays quiet for not-found, which is an ordinary answer", async () => {
+    const { gateway, lines } = logged([fixture("error-404")]);
+
+    await gateway.compare(REPO, BASE, HEAD).catch(() => undefined);
+
+    expect(lines).toEqual([]);
   });
 });
