@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "status": "behind",
+    "ahead_by": 0,
+    "behind_by": 26,
+    "total_commits": 0,
+    "commits": []
+  }
+}

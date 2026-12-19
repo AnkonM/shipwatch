@@ -3,6 +3,7 @@ import { systemClock } from "./clock.js";
 import { ConfigError, parseConfig, type Config } from "./config.js";
 import { createLogger } from "./logger.js";
 import { MongoApiKeyRepo } from "./repositories/apiKeys.js";
+import { MongoCompareCache } from "./repositories/compareCache.js";
 import { MongoDeploymentsRepo } from "./repositories/deployments.js";
 import { connectWhenAvailable, createMongoConnection } from "./repositories/mongo.js";
 
@@ -27,6 +28,7 @@ const connection = createMongoConnection(config.mongoUrl);
 connection.on("error", (err: unknown) => logger.error({ err }, "mongo connection error"));
 const deploymentsRepo = new MongoDeploymentsRepo(connection);
 const apiKeyRepo = new MongoApiKeyRepo(connection);
+const compareCache = new MongoCompareCache(connection, systemClock);
 
 const stopRetrying = new AbortController();
 connectWhenAvailable({
@@ -35,6 +37,7 @@ connectWhenAvailable({
   afterConnect: async () => {
     await deploymentsRepo.createIndexes();
     await apiKeyRepo.createIndexes();
+    await compareCache.createIndexes();
   },
   onRetry: (err, ms) => logger.warn({ err }, `mongo not available yet, retrying in ${ms} ms`),
   signal: stopRetrying.signal,

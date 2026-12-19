@@ -1,4 +1,5 @@
 import type { DeploymentStatus } from "@shipwatch/shared";
+import type { CompareResult } from "../domain/types.js";
 
 // Interfaces services depend on; repositories and gateways implement them (docs/02 "Ports").
 // Methods are added only when a use-case needs them, so this grows with M3's read paths.
@@ -69,5 +70,66 @@ export class DuplicateError extends Error {
   constructor(options?: { cause?: unknown }) {
     super("A deployment with this idempotency key already exists", options);
     this.name = "DuplicateError";
+  }
+}
+
+/**
+ * Compare results kept forever by (repo, base, head): commits are immutable, so an answer never
+ * goes stale. Only successful lookups are stored (docs/02, ADR-0005).
+ */
+export interface CompareCache {
+  get(repo: string, base: string, head: string): Promise<CompareResult | null>;
+  put(repo: string, base: string, head: string, result: CompareResult): Promise<void>;
+}
+
+/** What GitHub tells us about a pull request. `headSha` is there for PRs that were never merged. */
+export interface PullRequestInfo {
+  number: number;
+  title: string;
+  state: "open" | "closed";
+  merged: boolean;
+  mergeCommitSha: string | null;
+  headSha: string;
+}
+
+/** The only way services reach GitHub (docs/02 "Ports"). Every failure is a GitHubError. */
+export interface GitHubGateway {
+  /** compare(base, head): `base` and `head` must be full 40-character SHAs. */
+  compare(repo: string, base: string, head: string): Promise<CompareResult>;
+  getPullRequest(repo: string, number: number): Promise<PullRequestInfo>;
+  /** A short (7 to 40 characters) or full SHA in, the full SHA out. */
+  resolveSha(repo: string, ref: string): Promise<string>;
+}
+
+/**
+ * Base of the GitHub failures. They live here, next to the port, so services can tell them apart
+ * without importing the adapter. None carries a cause: a driver error can hold request headers,
+ * and the token must never travel with an error.
+ */
+export class GitHubError extends Error {
+  constructor(message = "GitHub request failed") {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+/** The repository, pull request or commit does not exist (or is not visible to us). */
+export class GitHubNotFoundError extends GitHubError {
+  constructor(message = "GitHub does not have that repository, pull request or commit") {
+    super(message);
+  }
+}
+
+/** GitHub refused because of its rate limit; trying again later may work. */
+export class GitHubRateLimitError extends GitHubError {
+  constructor(message = "GitHub rate limit reached") {
+    super(message);
+  }
+}
+
+/** GitHub could not answer: a server error, a timeout, a network failure or no access. */
+export class GitHubUnavailableError extends GitHubError {
+  constructor(message = "GitHub is not available") {
+    super(message);
   }
 }

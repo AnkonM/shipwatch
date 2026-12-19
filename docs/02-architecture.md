@@ -44,11 +44,15 @@ interface DeploymentsRepo {
 interface ApiKeyRepo { create(key: NewApiKey): Promise<{ id: string }>; findActiveByHash(hash: string): Promise<ApiKeyRecord | null>; findActiveByPrefix(prefix: string): Promise<ApiKeyRecord[]>; touch(id: string, at: Date): Promise<void>; revoke(id: string, at: Date): Promise<void>; } // create/revoke/findActiveByPrefix serve the CLI
 interface CompareCache { get(repo: string, base: string, head: string): Promise<CompareResult | null>; put(repo: string, base: string, head: string, r: CompareResult): Promise<void>; }
 interface GitHubGateway {
-  compare(repo: string, base: string, head: string): Promise<CompareResult>;
-  getPullRequest(repo: string, n: number): Promise<{ number: number; title: string; merged: boolean; mergeCommitSha: string | null; state: "open" | "closed" }>;
-  resolveSha(repo: string, ref: string): Promise<string>; // short or full → full
+  compare(repo: string, base: string, head: string): Promise<CompareResult>; // full 40-char SHAs only
+  getPullRequest(repo: string, n: number): Promise<{ number: number; title: string; state: "open" | "closed"; merged: boolean; mergeCommitSha: string | null; headSha: string }>; // headSha: the only SHA an unmerged PR has
+  resolveSha(repo: string, ref: string): Promise<string>; // short (7+) or full → full
 }
-// Typed errors: GitHubNotFoundError, GitHubRateLimitError, GitHubUnavailableError
+// Typed errors, all extending GitHubError and defined in services/ports.ts next to the port (so
+// services never import the adapter): GitHubNotFoundError (404, and 422, which GitHub uses for an unknown commit; any call),
+// GitHubRateLimitError (429, or 403 with rate-limit headers), GitHubUnavailableError (5xx after one
+// retry, timeout, network failure, any other refusal; a bad token or missing permission lands here
+// too, so the gateway logs the HTTP status). They carry no cause, so no token can leak.
 // CompareResult: { status: "ahead"|"behind"|"identical"|"diverged"; aheadBy; behindBy; totalCommits; commits: RawCommit[] }
 ```
 Keep interfaces small; add a method only when a use-case needs it. Reads merge `latestSuccessByEnvironment` into the recent window (de-duplicated by `id`) before calling `deriveTimeline`, so an environment whose last deploy is older than the window still shows its live version instead of "never deployed".
@@ -104,9 +108,9 @@ server/src/
   domain/            envOrder, timeline, staleness, pending, containment, suspects, changelog
   services/          ingest, overview, serviceDetail, lookup, changes, ports.ts
   repositories/      deployments, apiKeys, compareCache (+ in-memory fakes in test/)
-  gateways/          github.ts (Octokit adapter), errors.ts
+  gateways/          github.ts (Octokit adapter; its typed errors live in services/ports.ts)
   http/              routes/*.ts, middleware/{auth,error,requestId,rateLimit}.ts
-  cli/               keyCreate.ts, keyRevoke.ts
+  cli/               keyCreate.ts, keyList.ts, keyRevoke.ts
 server/test/         integration/, fixtures/github/, builders.ts, fakes/
 client/src/
   api/               typed fetch client (parses with shared schemas)
@@ -147,8 +151,8 @@ Validation rules: `MONGO_URL` must start with `mongodb://` or `mongodb+srv://`; 
 
 ## Resilience principles
 1. Ingest depends only on Mongo.
-2. Compare results are cached by `(repo, baseSha, headSha)` forever (commits are immutable); errors are never cached.
-3. GitHub calls: ≤4 concurrent, 5 s timeout, one retry on 5xx; rate-limit errors map to `unavailable` not 500.
+2. Compare results are cached by `(repo, baseSha, headSha)` forever (commits are immutable); errors are never cached. Simultaneous requests for one pair share a single GitHub call, and a cache that cannot be read or written never fails a request.
+3. GitHub calls (compare, pull request and SHA lookups together): ≤4 concurrent; 5 s timeout for each attempt; a 5xx or network failure gets one retry, a timeout gets none. The gateway and the compare service only raise typed errors. The read services turn them into `diff.state = "unavailable"` (overview, detail), `commitCount: null` (changes) or `contained: null` (lookup); lookup by PR is the one place that answers 502. A compare GitHub cannot find (for example a force-pushed SHA) is treated the same way. Not-found results are not cached, so such a pair asks GitHub again on every render (known limitation).
 4. Every read path returns partial data over failing entirely.
 5. Request IDs in logs and `x-request-id` response header.
 

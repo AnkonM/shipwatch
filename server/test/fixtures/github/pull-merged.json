@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "number": 77,
+    "title": "docs: record the Use 4 review of #71 and #72",
+    "state": "closed",
+    "merged": true,
+    "merge_commit_sha": "c86329757fe143aaf78ba56d079c8a5fe09d419b",
+    "head": {
+      "sha": "9775249c0e8cad32846737dc60c6af7c9b5b528d"
+    }
+  }
+}
