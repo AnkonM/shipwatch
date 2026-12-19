@@ -1,5 +1,8 @@
 import type { DiffSummary, Level } from "../api/types.js";
 
+/** The server lists at most this many pending commits per promotion (docs/03). */
+const PENDING_LIST_LIMIT = 50;
+
 export interface DiffDescription {
   /** Short text for the badge. */
   badge: string;
@@ -19,8 +22,9 @@ export function describeDiff(diff: DiffSummary): DiffDescription {
         badge: "Ahead",
         summary: `${diff.aheadBy} ahead`,
         level: diff.level,
-        // aheadBy is the true total; the service page lists only the oldest 50 of them.
-        ...(diff.truncated && { note: "Only the oldest 50 are listed" }),
+        // The service page lists at most 50, whatever the compare returned. `diff.truncated` is
+        // only about GitHub's own cap (250), so it would miss 51 to 250 pending commits.
+        ...(diff.aheadBy > PENDING_LIST_LIMIT && { note: "Only the oldest 50 are listed" }),
       };
     case "target_ahead":
       return {

@@ -96,7 +96,7 @@ describe("EnvGrid", () => {
         {
           from: "staging",
           to: "prod",
-          diff: { state: "ahead", aheadBy: 80, level: "stale", truncated: true },
+          diff: { state: "ahead", aheadBy: 80, level: "stale", truncated: false },
         },
       ],
     });

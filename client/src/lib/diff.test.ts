@@ -46,16 +46,18 @@ describe("describeDiff", () => {
     ).toBe("stale");
   });
 
-  it("adds a note only when the pending list is truncated", () => {
-    const truncated = describeDiff({
-      state: "ahead",
-      aheadBy: 80,
-      level: "stale",
-      truncated: true,
-    });
-    const whole = describeDiff({ state: "ahead", aheadBy: 8, level: "ok", truncated: false });
+  it.each([
+    [50, false, false],
+    [51, false, true],
+    [250, false, true],
+    [300, true, true],
+  ])(
+    "with %i pending (compare truncated: %s) the note is shown: %s",
+    (aheadBy, truncated, shown) => {
+      const note = describeDiff({ state: "ahead", aheadBy, level: "warn", truncated }).note;
 
-    expect(truncated.note).toBe("Only the oldest 50 are listed");
-    expect(whole.note).toBeUndefined();
-  });
+      // The service page lists at most 50, whether or not GitHub's compare was itself cut off.
+      expect(note).toBe(shown ? "Only the oldest 50 are listed" : undefined);
+    },
+  );
 });
