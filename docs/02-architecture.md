@@ -142,6 +142,8 @@ shared/src/          schemas.ts (zod) → types
 | `CORS_ORIGIN` | unset (same-origin) | Dev only |
 | `LOG_LEVEL` | info | pino level |
 
+Validation rules: `MONGO_URL` must start with `mongodb://` or `mongodb+srv://`; an empty value counts as unset (so `.env.example`'s `GITHUB_TOKEN=` means "no token"); numbers are positive integers (`PORT` 1–65535); `ENV_ORDER` entries follow the environment-name rule and may not repeat; `AGE_WARN_DAYS < AGE_STALE_DAYS` and `BEHIND_WARN < BEHIND_STALE`. On failure the process prints each invalid variable (never its value) and exits with code 1. `npm run dev` loads `.env` from the repo root if it exists.
+
 ## Resilience principles
 1. Ingest depends only on Mongo.
 2. Compare results are cached by `(repo, baseSha, headSha)` forever (commits are immutable); errors are never cached.
