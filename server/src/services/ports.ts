@@ -3,6 +3,11 @@ import type { DeploymentStatus } from "@shipwatch/shared";
 // Interfaces services depend on; repositories and gateways implement them (docs/02 "Ports").
 // Methods are added only when a use-case needs them, so this grows with M3's read paths.
 
+/** The only way services learn the time, so tests can fix it (docs/02 "Dependency injection"). */
+export interface Clock {
+  now(): Date;
+}
+
 /** A deployment fact as ingest stores it. Facts are immutable once written (ADR-0002). */
 export interface NewDeployment {
   service: string;
