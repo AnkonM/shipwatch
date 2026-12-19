@@ -19,6 +19,17 @@ export class FakeApiKeyRepo implements ApiKeyRepo {
     return Promise.resolve(found ?? null);
   }
 
+  list(): Promise<ApiKeyRecord[]> {
+    // Oldest first, like the Mongo repository.
+    return Promise.resolve(
+      [...this.records].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+    );
+  }
+
+  findById(id: string): Promise<ApiKeyRecord | null> {
+    return Promise.resolve(this.records.find((r) => r.id === id) ?? null);
+  }
+
   findActiveByPrefix(prefix: string): Promise<ApiKeyRecord[]> {
     return Promise.resolve(
       this.records.filter((r) => r.prefix === prefix && r.revokedAt === undefined),

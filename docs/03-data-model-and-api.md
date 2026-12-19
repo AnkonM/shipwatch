@@ -22,9 +22,14 @@ All request/response shapes below are defined once as zod schemas in `shared/src
 Indexes: `{ idempotencyKey: 1 }` **unique** · `{ service: 1, environment: 1, deployedAt: -1 }` · `{ deployedAt: -1 }`.
 
 ### `apikeys`
-`{ label, prefix (first 8 chars), keyHash (sha256 hex, unique), createdAt, lastUsedAt?, revokedAt? }`. Key format `sw_<43 chars base64url>`; shown once at creation. The prefix includes `sw_`, so it carries 5 random characters: enough to tell keys apart, not enough to be unique, so `npm run key:revoke -- --prefix <prefix>` refuses (and revokes nothing) if more than one active key matches. `lastUsedAt` is updated after the response is decided and never delays or fails a request; it is skipped when the stored value is under 60 seconds old, so it is accurate to about a minute. Every authentication failure (missing, malformed, unknown, revoked) is the same 401 with the same message; the server logs one `warn` line per refusal with the request id and, for a value shaped like our keys, its 8-character prefix, never the key.
+`{ label, prefix (first 8 chars), keyHash (sha256 hex, unique), createdAt, lastUsedAt?, revokedAt? }`. Key format `sw_<43 chars base64url>`; shown once at creation. The prefix includes `sw_`, so it carries 5 random characters: enough to tell keys apart, not enough to be unique, so `key:revoke --prefix` refuses (and revokes nothing) if more than one active key matches; use `--id` then. `lastUsedAt` is updated after the response is decided and never delays or fails a request; it is skipped when the stored value is under 60 seconds old, so it is accurate to about a minute. Every authentication failure (missing, malformed, unknown, revoked) is the same 401 with the same message; the server logs one `warn` line per refusal with the request id and, for a value shaped like our keys, its 8-character prefix, never the key.
 
-CLI (`npm run key:create -- --label <label>`, `npm run key:revoke -- --prefix <prefix>`): needs only `MONGO_URL`. `key:create` prints the key once and stores only its hash. `key:revoke` revokes the one active key with that prefix and, if none or more than one match, says so and revokes nothing.
+CLI, run from the repo root; it needs only `MONGO_URL` (read from `.env` if there is one, silently if not):
+- `npm run key:create -- --label <label>` prints the key once and stores only its hash.
+- `npm run key:list` prints id, label, prefix, created, last used and status (`active` or `revoked`) for every key, oldest first. It never prints a key or a hash.
+- `npm run key:revoke -- --id <id>` revokes exactly that key; an id cannot match two keys.
+- `npm run key:revoke -- --prefix <prefix>` revokes the one active key with that prefix. If none or several match it revokes nothing; for several it prints their ids and says to use `--id`.
+- Exactly one of `--prefix` and `--id` is required. Revoking an already revoked key is refused.
 
 ### `comparecache`
 `{ repo, base, head, status, aheadBy, behindBy, totalCommits, commits: [{sha, message(first line ≤200), author, date, url}] (≤250), fetchedAt }`. Unique index `{ repo, base, head }`. Only successful lookups are stored. `truncated = totalCommits > commits.length` (derived).

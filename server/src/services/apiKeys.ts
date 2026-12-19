@@ -73,10 +73,51 @@ export async function revokeApiKeyByPrefix(
   const [only] = matches;
   if (only === undefined) throw new ApiKeyError(`No active key has the prefix ${prefix}.`);
   if (matches.length > 1) {
+    const which = matches.map((m) => `${m.id} (${m.label})`).join(", ");
     throw new ApiKeyError(
-      `${matches.length} active keys have the prefix ${prefix}; refusing to guess which to revoke.`,
+      `${matches.length} active keys have the prefix ${prefix}; refusing to guess which to revoke. ` +
+        `Use --id with one of: ${which}.`,
     );
   }
   await repo.revoke(only.id, clock.now());
   return only;
+}
+
+export type ApiKeyStatus = "active" | "revoked";
+
+/** What the CLI may show about a key. The hash is left out so no caller can print it. */
+export interface ApiKeySummary {
+  id: string;
+  label: string;
+  prefix: string;
+  createdAt: Date;
+  lastUsedAt?: Date | undefined;
+  status: ApiKeyStatus;
+}
+
+export async function listApiKeys(repo: ApiKeyRepo): Promise<ApiKeySummary[]> {
+  const records = await repo.list();
+  return records.map((r) => ({
+    id: r.id,
+    label: r.label,
+    prefix: r.prefix,
+    createdAt: r.createdAt,
+    lastUsedAt: r.lastUsedAt,
+    status: r.revokedAt === undefined ? "active" : "revoked",
+  }));
+}
+
+/** Revokes exactly this key; unlike a prefix, an id cannot match two keys. */
+export async function revokeApiKeyById(
+  repo: ApiKeyRepo,
+  clock: Clock,
+  id: string,
+): Promise<ApiKeyRecord> {
+  const found = await repo.findById(id);
+  if (found === null) throw new ApiKeyError(`No key with the id ${id}.`);
+  if (found.revokedAt !== undefined) {
+    throw new ApiKeyError(`The key ${found.prefix} (${id}) is already revoked.`);
+  }
+  await repo.revoke(found.id, clock.now());
+  return found;
 }
