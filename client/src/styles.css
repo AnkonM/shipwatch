@@ -340,3 +340,15 @@ h3 {
 .lookup-result {
   margin-top: 0.75rem;
 }
+
+.suspects {
+  padding-left: 1.5rem;
+}
+
+.suspects li {
+  margin-bottom: 0.75rem;
+}
+
+.suspects p {
+  margin: 0;
+}
