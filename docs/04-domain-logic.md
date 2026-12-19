@@ -66,7 +66,7 @@ Boundaries are inclusive. `level` comes from the exact fractional age; `days` is
 
 ## 4. `pending.ts`
 `extractPrNumbers(message): number[]` — scan the **first line only**: every `\(#(\d+)\)` plus `^Merge pull request #(\d+)`. Unique, in order of appearance, integers 1–999 999 999; ignore `#0` and longer digit runs.
-`toPendingCommit(raw): PendingCommit` — `shortSha` = first 7; `title` = first line trimmed, ≤120 chars with `…`; `prNumbers` from above.
+`toPendingCommit(raw): PendingCommit` — `shortSha` = first 7; `title` = first line trimmed, ≤120 chars **including** the `…` (longer lines become the first 119 characters + `…`); `prNumbers` from above. PR numbers are ordered by their position in the line, across both patterns.
 `summarizeCompare(cmp, cfg): DiffSummary` where `cmp` is the result of `compare(base = target env sha, head = source env sha)`:
 
 | `cmp.status` | → state | fields |
@@ -110,7 +110,7 @@ This is a **heuristic**, not root-cause analysis. README must say so.
 `buildChangelog(commits: PendingCommit[]): string` — markdown. Group by Conventional Commit type in the title: `feat` → "Features", `fix` → "Fixes", everything else → "Other". Within a group oldest → newest. Line: `- <title without type prefix> (#pr) — <author>` (omit `(#pr)` when absent; don't duplicate a number already in the title). Empty input → `No pending changes.` Format: `## Features`, `## Fixes`, `## Other` in that order, empty groups omitted, groups separated by a blank line; the `type(scope)!: ` prefix is stripped in every group, titles that are not Conventional Commits are kept as is; within a group, equal dates keep input order; PR numbers missing from the title are appended as `(#1, #2)`.
 
 ## 8. Utilities (`sha.ts`)
-`normalizeSha(s)` lowercases and validates 40-hex (throws on invalid) · `shortSha(s)` first 7 · `isHexPrefix(s)` 7–40 hex.
+`normalizeSha(s)` lowercases and validates 40-hex (throws `Invalid sha: …` on invalid) · `shortSha(s)` first 7 · `isHexPrefix(s)` 7–40 hex, case-insensitive.
 
 ## Invariants (assert in property-style tests where cheap)
 1. `deriveTimeline` is order-independent.
