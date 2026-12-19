@@ -39,7 +39,7 @@ interface DeploymentsRepo {
   latestSuccessByEnvironment(service: string): Promise<DeploymentFact[]>; // one per env, any age
   listServices(): Promise<{ name: string; repo: string }[]>;
   environments(): Promise<string[]>; // every environment name any event used
-  recentAll(since: Date): Promise<(DeploymentFact & { service: string })[]>; // arrives with T3.6 (changes)
+  recentAll(since: Date): Promise<(DeploymentFact & { service: string })[]>; // used by /changes
   ping(): Promise<void>;
 }
 interface ApiKeyRepo { create(key: NewApiKey): Promise<{ id: string }>; findActiveByHash(hash: string): Promise<ApiKeyRecord | null>; findActiveByPrefix(prefix: string): Promise<ApiKeyRecord[]>; touch(id: string, at: Date): Promise<void>; revoke(id: string, at: Date): Promise<void>; } // create/revoke/findActiveByPrefix serve the CLI

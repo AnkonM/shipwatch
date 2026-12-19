@@ -108,6 +108,11 @@ export class MongoDeploymentsRepo implements DeploymentsRepo {
     return docs.map(toFact);
   }
 
+  async recentAll(since: Date): Promise<(DeploymentFact & { service: string })[]> {
+    const docs = await this.model.find({ deployedAt: { $gte: since } }).lean();
+    return docs.map((doc) => ({ ...toFact(doc), service: doc.service }));
+  }
+
   async latestSuccessByEnvironment(service: string): Promise<DeploymentFact[]> {
     // Sorted like deriveTimeline orders events (time, then id), so the first of each group is the
     // event the timeline would call live.

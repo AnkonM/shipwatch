@@ -34,6 +34,7 @@ Sort ascending by `deployedAt`, ties broken by `id` (string compare) → determi
 
 `liveByEnvironment(timeline): Map<env, { live: TimelineEntry | null; lastAttempt: TimelineEntry | null }>` — `live` = latest success; `lastAttempt` = latest failed entry that is **newer** than `live` (or any failed if no live).
 `previousSuccess(timeline, entry): TimelineEntry | null` — the success immediately before `entry` in the same env.
+`withPreviousSha(timeline)` — every entry with `previousSha`: the sha of the success immediately before it in its environment, or `null`; one pass, and the same answer as `previousSuccess` for each entry (tested against it).
 
 | Case | Facts (env staging) | Expected kinds |
 |---|---|---|

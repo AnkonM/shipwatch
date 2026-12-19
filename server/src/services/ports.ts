@@ -39,6 +39,8 @@ export interface DeploymentsRepo {
   environments(): Promise<string[]>;
   /** One service's events with `deployedAt` at or after `since`. Order is not promised. */
   recentByService(service: string, since: Date): Promise<DeploymentFact[]>;
+  /** Every service's events with `deployedAt` at or after `since`, each tagged with its service. */
+  recentAll(since: Date): Promise<(DeploymentFact & { service: string })[]>;
   /** One service's latest successful event per environment, whatever its age (ADR-0006). */
   latestSuccessByEnvironment(service: string): Promise<DeploymentFact[]>;
   /** Resolves when the database answers; rejects otherwise (readiness probe). */

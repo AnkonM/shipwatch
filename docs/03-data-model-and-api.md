@@ -139,7 +139,7 @@ Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
                  "deployedAt": "…", "deployedBy": "ankon", "minutesBefore": 12,
                  "previousSha": "…", "commitCount": 5 }] }
 ```
-`commitCount` is best-effort for the top 5 (compare previous→this) and `null` when unavailable. Max 10 suspects. `minutesBefore` is a whole number of minutes; `previousSha` is `null` for the first deploy of a service in that environment.
+`commitCount` is best-effort and only for the top 5 (one GitHub compare, previous→this): `ahead` gives how many commits ahead, `identical` gives 0, and a rollback or split history (`behind`, `diverged`) gives `null`; it is also `null` when there is no previous deploy, when GitHub fails, or when the 8-second budget ends, and the response is still 200. History is read from 90 days before `at` (ADR-0006), so a previous deploy older than that is unknown and `previousSha` is `null`; `at` itself may be any time in the past. Max 10 suspects. `minutesBefore` is a whole number of minutes; `previousSha` is `null` for the first deploy of a service in that environment.
 
 ### `GET /health` → `{ "status": "ok" }` · `GET /ready` → 200 `{ "status": "ok" }` or 503 `{ "status": "unavailable", "check": "mongo" }`
 

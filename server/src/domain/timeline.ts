@@ -66,3 +66,19 @@ export function previousSuccess(
   }
   return null;
 }
+
+/**
+ * Each entry with the sha of the success immediately before it in its environment (null if none),
+ * in one pass. Same answer as `previousSuccess` for every entry, without rescanning the list for
+ * each one. Expects a timeline from `deriveTimeline`.
+ */
+export function withPreviousSha(
+  timeline: readonly TimelineEntry[],
+): (TimelineEntry & { previousSha: string | null })[] {
+  const lastSuccess = new Map<string, string>();
+  return timeline.map((entry) => {
+    const previousSha = lastSuccess.get(entry.environment) ?? null;
+    if (entry.status === "success") lastSuccess.set(entry.environment, entry.sha);
+    return { ...entry, previousSha };
+  });
+}
