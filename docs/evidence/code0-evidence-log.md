@@ -205,6 +205,8 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 | #46 docs | none written | 10 | — | 7 (+2 handled elsewhere) | 1 | not measurable (no notes) | 7 | 1.2 (Code0 run: 1m13s, 8.5k tokens) |
 | #47 T0.1 | none written | — | 6 (brief run by Code0 before the custom agent existed) | 5 (2 fixed, 3 deferred) | 0 (1 already handled) | not measurable (no notes) | 1 (ADR-0003 wording) | 1.5 (Code0 run: 1m32s, 7.0k tokens) |
 | #56 + #57 (reviewed after merge) | none written | 11 (one combined report with Spec Keeper) | 0 contradictions; confirmed the #57 docs/04 edit matches the code | 8 (6 fixed, 2 deferred to planned tasks) | 3 (won't fix) | not measurable (no notes) | 3 | 1.6 (PR Reviewer 42 s, Spec Keeper 40 s, summary 16 s) |
+| #71 T2.4 (reviewed after merge) | pending | 0 blockers, 3 follow-ups (reviewer split not recorded) | not recorded | pending | 0 | pending | pending | not recorded |
+| #72 T2.5 (reviewed after merge) | pending | 1 major, 4 minor, nits (reviewer split not recorded) | agreed with the auth-ordering finding; 1 item it could not confirm (concurrent duplicate returning 500) | pending | 0 (1 resolved by documenting, 1 not reproduced) | pending | pending | not recorded |
 | | | | | | | | | |
 | **Total** | | | | | | | | |
 **Finding ledger (one row per finding):**
@@ -238,6 +240,17 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 | #56 | Earlier-sha array copied on every success | perf | no notes | won't fix | read timeline.ts | inputs are bounded per service by the recency window (ADR-0002) |
 | #57 | `deployedAt` returned as the same Date object | noise | no notes | won't fix | read suspects.ts | domain never mutates Dates; serialised on output |
 | #57 | `version`/`deployedBy` can be `undefined` | noise | no notes | won't fix | read suspects.ts | dropped by JSON serialisation; optional in the schema |
+| #71/#72 | Body is parsed before the key is checked, so a caller with no key gets 413 or 400 instead of 401 | bug (security ordering) | pending | accepted (Spec Keeper agreed) | 3 tests red before the fix | fixed in #74 |
+| #72 | First-event repo pin race: two first events with different repos can both be stored (rated major) | design limitation | pending | accepted and documented, no database fix | unit test with both reads before either write; real-Mongo concurrent test (201 or 409, never an error) | already in docs/03 and ADR-0002; docs/02 now points to them; 2 tests pin it (#74) |
+| #71/#72 | `services/` imports its error classes from `http/` | style (layering) | pending | accepted | lint rule failed on the 2 existing imports before the move | fixed in #74: errors moved to `server/src/errors.ts`, lint rule added |
+| #71/#72 | Derived idempotency key ignores `status`, so a failed and a successful report for the same moment collapse into one | bug (data loss) | pending | accepted, option 1 (put status in the key) chosen by the user | 3 tests red before the fix | fixed in #74 |
+| #71/#72 | A refused API key leaves no log line | test gap / observability | pending | accepted | 4 tests red before the fix | fixed in #74: one warn with request id and prefix only |
+| #71/#72 | `lastUsedAt` is written on every authenticated request | perf | pending | accepted | 2 tests red before the fix | fixed in #74: skipped when under 60 s old |
+| #71/#72 | docs/02 and docs/03 miss auth-before-body order, `lastUsedAt` timing, CLI rules, rate limit and helmet timing | doc mismatch | pending | accepted | read the docs against the code | fixed in #74 |
+| #72 (Spec Keeper) | A concurrent duplicate might return a 500 | bug risk (unconfirmed by the reviewer) | pending | not reproduced, no fix | 5 rounds of 60 identical concurrent events with no key and 3 time spellings: one 201 and 59 x 200 each round; test file passed 6 of 6 runs on real Mongo | test kept as a guard (#74); code unchanged |
+| #71 | No way to list keys or revoke one by id; a prefix clash leaves the operator stuck | missing feature | pending | accepted | 15 tests red before the code; ran the commands against a real Mongo | fixed in #75 |
+| #71 | `.env not found. Continuing without it.` printed by the key commands | style (noise) | yes (in my M2 review) | accepted | reproduced; the message is Node's own, printed by each of the two launches `tsx` makes | fixed in #75 |
+**How to read the #71/#72 rows:** the counts in the summary table are my reading of the two reports as the user gave them. The rows above are the follow-up items that came out of those reviews. They are not mapped one to one to the reviewers' own numbered findings, and each item's PR is shown as #71/#72 where the report did not say which. "Already found by me?" stays `pending` until the user lists what was in their own notes.
 **Escaped defects after merge (if any):**
 **Outcome:**
 
