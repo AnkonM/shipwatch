@@ -73,6 +73,15 @@ export class DuplicateError extends Error {
   }
 }
 
+/**
+ * Compare results kept forever by (repo, base, head): commits are immutable, so an answer never
+ * goes stale. Only successful lookups are stored (docs/02, ADR-0005).
+ */
+export interface CompareCache {
+  get(repo: string, base: string, head: string): Promise<CompareResult | null>;
+  put(repo: string, base: string, head: string, result: CompareResult): Promise<void>;
+}
+
 /** What GitHub tells us about a pull request. `headSha` is there for PRs that were never merged. */
 export interface PullRequestInfo {
   number: number;

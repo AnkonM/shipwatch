@@ -150,8 +150,8 @@ Validation rules: `MONGO_URL` must start with `mongodb://` or `mongodb+srv://`; 
 
 ## Resilience principles
 1. Ingest depends only on Mongo.
-2. Compare results are cached by `(repo, baseSha, headSha)` forever (commits are immutable); errors are never cached.
-3. GitHub calls: ≤4 concurrent, 5 s timeout, one retry on 5xx; rate-limit errors map to `unavailable` not 500.
+2. Compare results are cached by `(repo, baseSha, headSha)` forever (commits are immutable); errors are never cached. Simultaneous requests for one pair share a single GitHub call, and a cache that cannot be read or written never fails a request.
+3. GitHub calls (compare, pull request and SHA lookups together): ≤4 concurrent, 5 s timeout, one retry on 5xx; rate-limit errors map to `unavailable` not 500.
 4. Every read path returns partial data over failing entirely.
 5. Request IDs in logs and `x-request-id` response header.
 
