@@ -53,7 +53,7 @@ Small teams cannot answer three everyday questions quickly: **Is my fix live? Wh
 - PR numbers come from commit messages (`(#123)` squash style, or `Merge pull request #123`). Rebase-merged commits without a number show no PR link.
 
 ## Known limitations (also listed in README)
-No read auth · PR detection is message-based · diffs over 250 commits are truncated · no retention policy · timeline derivation is O(events per service) per request (fine up to tens of thousands).
+No read auth · PR detection is message-based · diffs over 250 commits are truncated · no retention policy · timeline derivation reads a service's events from the last 90 days on every request, and `deriveTimeline` copies a list per successful deploy, so cost grows roughly with the square of deploys per environment inside the 90-day window; fine at demo scale.
 
 ## Risks
 | Risk | Mitigation |

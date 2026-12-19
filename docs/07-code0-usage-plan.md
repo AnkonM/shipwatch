@@ -35,9 +35,9 @@ Spend Code0 requests where value is highest (the four uses below). Do routine sc
 2. Review critically: every task maps to an acceptance criterion; trim the allowlist; answer each open question (architectural answers → ADR).
 3. Execute in **Normal** mode for M1–M2 (confirm each command, to stay in control and understand the code); allow **Auto** only for small unambiguous edits.
 
-**Baseline:** the same milestone estimate in docs/08 (hours); M0 was done by hand (compare commit hygiene).
+**Baseline:** M0 was done by hand (compare commit hygiene).
 **Independent verification:** run the tests and read every task diff before it lands in a PR; check that task order respects layering; run `scripts/check-commits.sh`.
-**Evidence to capture:** screenshot of the approved plan · count of tasks, open questions, and *how many open questions changed the design* (list them) · tasks edited/rejected by you and why · % of Code0 commits passing the commit-subject check without edits · actual vs estimated hours · Session Usage for those days.
+**Evidence to capture:** screenshot of the approved plan · count of tasks, open questions, and *how many open questions changed the design* (list them) · tasks edited/rejected by you and why · % of Code0 commits passing the commit-subject check without edits · Session Usage for those days.
 
 ## Use 2 — Test Writer + mutation testing: proving the tests are strong
 **Why high-value:** coverage can be gamed; mutation score cannot. The domain layer is where correctness lives and where hidden edge cases hide.
@@ -88,7 +88,6 @@ Trace `POST /deployments` and `GET /overview` with **Functions**; compare agains
 | Test strength | Stryker report, coverage reports (CI artifacts) |
 | Security results | Findings ledger, canary list, `npm audit` output |
 | Review value | PR findings ledger |
-| Time | `docs/evidence/code0-evidence-log.md` time table (est vs actual) |
 
 ## Writing it up (README "AI development experience")
 For each use: **Context → What I asked Code0 → What it produced → What I verified independently (and how) → What I changed or rejected → Outcome (numbers)**. Close with **Where Code0 did not help** (limits hit, noise, slowdowns) and **Lessons**. Source: `docs/evidence/code0-evidence-log.md` (template provided).
