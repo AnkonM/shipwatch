@@ -333,6 +333,33 @@ describe("POST /deployments: idempotency", () => {
     expect(await stored()).toHaveLength(1);
   });
 
+  it("never answers 5xx when many identical events arrive at once with no idempotency key", async () => {
+    // The key is derived from the event, so the loser of each race must still get the winner's id.
+    const spellings = [
+      "2026-12-01T10:00:00Z",
+      "2026-12-01T10:00:00.000Z",
+      "2026-12-01T11:00:00+01:00",
+    ];
+    for (const round of ["a", "b", "c", "d", "e"]) {
+      const posts = Array.from({ length: 60 }, (_, i) =>
+        post(
+          anEvent({
+            idempotencyKey: undefined,
+            sha: sha(round),
+            deployedAt: spellings[i % spellings.length],
+          }),
+        ),
+      );
+
+      const responses = await Promise.all(posts);
+
+      expect(responses.filter((r) => r.status >= 500)).toHaveLength(0);
+      expect(responses.filter((r) => r.status === 201)).toHaveLength(1);
+      expect(responses.filter((r) => r.status === 200)).toHaveLength(59);
+    }
+    expect(await stored()).toHaveLength(5);
+  });
+
   it("stores every service when one CI run deploys several to the same environment", async () => {
     const runId = "8123";
     const posts = ["api", "web", "worker"].map((service) =>
