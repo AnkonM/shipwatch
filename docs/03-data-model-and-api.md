@@ -65,7 +65,7 @@ If a request has neither `idempotencyKey` nor `deployedAt`, the derived key uses
   "idempotencyKey": "8123-api-staging"
 }
 ```
-Required: `service, repo, environment, sha, status`. `deployedAt` may not be >5 minutes in the future. Unknown fields → 400.
+Required: `service, repo, environment, sha, status`. `service` and `repo` are lowercased and `sha` is normalised to lowercase. `deployedAt` is ISO 8601 with `Z` or an offset and may not be >5 minutes in the future (checked by the server, which owns the clock). Unknown fields → 400.
 Responses: **201** `{ "id": "…", "duplicate": false }` · **200** `{ "id": "…", "duplicate": true }` (same idempotency key; stored record returned, nothing written).
 
 ## Read endpoints (no auth in v1, ADR-0004)
@@ -100,7 +100,7 @@ Responses: **201** `{ "id": "…", "duplicate": false }` · **200** `{ "id": "�
   - `in_sync` → `level: "ok"`. `unknown` (one side never deployed) and `unavailable` (GitHub failed) → `level: "none"`.
 
 ### `GET /services/:name`
-Same `name, repo, cells`, plus for each promotion `commits: PendingCommit[]` (oldest → newest, **max 50**, only when `state = ahead`). When more are pending, these are the **oldest 50**, the ones that would ship first (GitHub's compare also returns the oldest commits first). The UI then says "Showing the oldest 50 of N pending commits", with N = `aheadBy`:
+Same `name, repo, cells`, plus for each promotion `commits: PendingCommit[]` (oldest → newest, **max 50**; always present, empty unless `state = ahead`). When more are pending, these are the **oldest 50**, the ones that would ship first (GitHub's compare also returns the oldest commits first). The UI then says "Showing the oldest 50 of N pending commits", with N = `aheadBy`:
 `{ "sha", "shortSha", "title", "author", "date", "url", "prNumbers": [123] }`. 404 if the service has no events.
 
 ### `GET /services/:name/timeline?environment=&limit=50&before=<cursor>`
