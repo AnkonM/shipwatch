@@ -82,3 +82,13 @@ describe("endpoints", () => {
     );
   });
 });
+
+describe("endpoints without parameters", () => {
+  it("getTimeline leaves an empty filter object out of the URL", async () => {
+    const m = respondWith({ entries: [], nextBefore: null });
+
+    await getTimeline("api", { environment: undefined });
+
+    expect(calledUrl(m)).toBe("/api/v1/services/api/timeline");
+  });
+});

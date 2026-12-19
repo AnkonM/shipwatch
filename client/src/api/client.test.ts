@@ -67,3 +67,21 @@ describe("getJson", () => {
     expect(error).toMatchObject({ status: 0, code: "NETWORK" });
   });
 });
+
+describe("getJson cancellation", () => {
+  it("rethrows an abort as it is, because the caller asked for it", async () => {
+    const controller = new AbortController();
+    const abortError = new DOMException("aborted", "AbortError");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        controller.abort();
+        return Promise.reject(abortError);
+      }),
+    );
+
+    await expect(getJson("/health", HealthResponseSchema, controller.signal)).rejects.toBe(
+      abortError,
+    );
+  });
+});
