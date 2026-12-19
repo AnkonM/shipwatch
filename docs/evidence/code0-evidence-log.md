@@ -49,14 +49,74 @@
 9. Stryker dependency → already pre-approved (docs/05 Tooling, docs/02 Tech choices).
 10. Test Writer review → yes: proposals are reviewed and added by hand, never auto-merged.
 **Tasks I edited or rejected, and why:** T1.0 rejected (see 1–2). The per-task commit step "with the Co-authored-by trailers" rejected: the repo's commit check rejects that footer (CONTRIBUTING.md), so every Code0 commit would fail CI. Allowlist accepted; it would not have allowed the `.dockerignore`/build fixes or rebases, which this milestone did not need.
-**Independent verification:** (tests run, diffs read, ordering/layering check, commit-check result)
-| Metric | Value |
+**Independent verification:** every task was built outside Code0, test-first, and checked with lint, typecheck, tests, coverage gate, Stryker and `check-commits.sh` (PRs #55–#63).
+| Metric (M1) | Value |
 |---|---|
-| Code0 commits created | |
-| Commit subjects passing `check-commits.sh` unedited | |
-| Estimated vs actual hours for the milestone | |
-| Defects found in Code0-produced code during my review | |
-**Outcome (plain words):**
+| Code0 commits created | 0 (Code0 planned M1; it did not execute the tasks) |
+| Commit subjects passing `check-commits.sh` unedited | n/a (no Code0 commits) |
+| Estimated vs actual hours for the milestone | 3 h estimated; actual not measured |
+| Defects found in Code0-produced code during my review | n/a (no Code0 code) |
+**Outcome (plain words):** the plan matched docs/08 and its open questions were genuinely useful: four of the ten changed the design and are now written into docs/04. Two defaults were rejected because they contradicted the docs (types location, no coverage gate until M5), and its commit step would have failed the repo's commit check.
+
+### M2 — Contract, config, ingest
+**Context (milestone):** M2, Planned mode run after T2.1 was already merged (#67). This time Code0 also builds T2.2–T2.6, so its per-task commits are evidence.
+**Prompt used (paste):** the docs/07 Use 1 prompt, milestone M2.
+**Plan produced:** tasks 7 (T2.1–T2.6 plus an evidence task) in 4 phases · open questions 15 · per-task test lists, a command allowlist, risks, undo and verification sections (screenshot: not captured)
+**What the plan got right:**
+- Read the repo state instead of assuming it: CI already has a Mongo service and compose already passes `MONGO_URL`, so making it required cannot break the `docker` job.
+- Spotted that `insert() → { id, duplicate }` (docs/02) and "typed DuplicateError" (docs/05, docs/08) disagree, and proposed a reconciliation.
+- Commit format now matches CONTRIBUTING.md ("a `Refs: T2.x` footer only"); the M1 plan had proposed `Co-authored-by` trailers.
+- Uses the renamed 69-character T2.6 subject from #65.
+- Config errors never echo values (a `MONGO_URL` can contain a password); `syncIndexes()` avoided because it drops indexes; the unique index is awaited before the 20-concurrent-posts test, with no sleeps.
+- Allowlist excludes `docker compose down -v`, `npm audit fix`, `--no-verify` and workflow edits.
+
+**Review (accept / reject, checked against AGENTS.md, docs/02, docs/03, docs/05, docs/08):**
+| Item | Verdict | Reason |
+|---|---|---|
+| Phase 0 / Q1 "T2.1 committed, unpushed" | **reject (stale)** | T2.1 was already reviewed and merged as #67 (issue #14 closed); the plan read an older local state |
+| Q2 order T2.2 → T2.3 → T2.6 → T2.4 → T2.5 | accept | 401/400/409 then use the final error shape from the start; `/ready` needs `ping()` from T2.3. docs/08 orders tasks but does not require that order |
+| Q3 dependencies `mongoose`, `pino`, `pino-http`, `zod` (direct, same version as shared), dev `mongodb-memory-server` | accept | all listed in docs/02 Tech choices or docs/05 Tooling; `zod` must be a direct server dependency because config imports it |
+| Q4 matrix scope: 100 kB limit + 413 now; 429 in T5.1; the two read rows in T3.3 | accept | those rows need the limiter (T5.1) and `GET /overview` (T3.3). The M2 gate becomes "in-scope rows"; note that T5.1's body-limit part is then already done |
+| Q5 Mongo layer maps E11000 to `DuplicateError`; `insert()` catches it and resolves `{ id, duplicate: true }` | accept | satisfies both docs/02 (port) and docs/05/docs/08 (typed error, tested at the repository) |
+| Q6 pin check before insert; a duplicate's payload is not compared | accept | follows the docs/02 ingest flow and docs/03 ("stored record returned, nothing written"); docs/03 should say a reused key with a different payload is still a duplicate |
+| Q7 a failed first event pins the repo | accept | docs/03 says "pinned per service by its first event", not first success |
+| Q8 exactly +5:00 accepted, +5:00.001 rejected | accept | matches "may not be >5 minutes in the future" |
+| Q9 derived key hashes `toISOString()` of the parsed instant | accept | without this, `…00Z` and `…00.000Z` retries of the same deploy would be stored twice, which is exactly what the #48 retry fix was for |
+| Q10 keys: revoke by `--prefix` (refuse if ambiguous), prefix = first 8 incl. `sw_`, fire-and-forget `lastUsedAt` with logged failures, CLI validates only `MONGO_URL`, `tsx` in dev / `node dist` in the container | accept with a note | prefix keeps docs/03 as written; it carries only 5 random characters, so the "refuse if more than one matches" rule is required, not optional. The fire-and-forget promise must have a `.catch` so it can never become an unhandled rejection |
+| Q11 extra config rules (empty = unset, warn < stale, valid unique `ENV_ORDER`, PORT range, positive ints) and `--env-file-if-exists` instead of dotenv | accept | stricter than docs/02 without contradicting it; docs/02 table and `.env.example` must be updated in the same PR; the Node built-in avoids a dependency (AGENTS rule 7) |
+| Q12 start without Mongo and serve `/ready` 503 until connected | accept with an edit | matches docs/02 resilience. Edit: turn off Mongoose command buffering (or set a short buffer timeout), otherwise an ingest during an outage waits 10 s per request before failing instead of failing fast |
+| Q13 `createIndexes()` at boot, `autoIndex` off | accept | creates only the docs/03 indexes and never drops one, so no data-model index changes (AGENTS "ask before") |
+| Q14 accept an inbound `x-request-id` only if ≤128 chars of `[A-Za-z0-9._-]` | accept | the character limit stops log injection; otherwise generate one |
+| Q15 port adds only `insert`, `repoForService`, `ping` in M2 | accept | docs/02: "add a method only when a use-case needs it"; read methods (including `latestSuccessByEnvironment` from #48) and the explain test come in M3 |
+| Security Reviewer on T2.4/T2.6 before PR | **flag (your call)** | docs/07 Use 3 runs the Security Reviewer in M5, sealed canary first, to measure recall. Running it now is extra evidence, but log it separately so it does not mix with the canary measurement |
+| Final task "docs: log Code0 plan usage for M2" | **reject** | Code0 would be grading its own plan, and two writers on the evidence log would conflict; this entry records it instead |
+| Auth: look up by hash, then `timingSafeEqual` on the hashes | accept, note | satisfies the AGENTS security rule; the database lookup itself is not constant-time, which is acceptable because only hashes are compared |
+
+**Open questions that changed the design** (answers given to Code0 on 2026-12-19; defaults taken unless stated):
+1. **Q12 start without Mongo** (answered with an edit: turn Mongoose command buffering off): the server now listens at once and retries the connection every 5 s, and a write during an outage fails immediately instead of hanging for Mongoose's 10 s buffer. This added `connectWhenAvailable` (a retry loop, not in the plan) and was verified by running the real server through an outage (503 for 12 s, recovered about 4 s after Mongo came back, no restart).
+2. **Q10 key revoke by prefix**: the prefix holds only 5 random characters, so the CLI refuses to revoke when more than one active key matches and accepts only a prefix, never a whole key; `lastUsedAt` is fire-and-forget with a `.catch` that logs. Both written into docs/03.
+3. **Q5/Q6/Q7 duplicate flow** (plus the answer adding a docs/03 line): the Mongo layer maps the unique-key error to `DuplicateError` and `insert()` resolves `{ id, duplicate: true }`; the pin is checked before the duplicate lookup; a reused key with a different payload is still a duplicate; a failed first event pins the repo. Written into docs/03 (order of checks).
+4. **Q9 derived key**: hashes the parsed ISO instant, so `…00Z`, `…00.000Z` and `+01:00` spellings dedupe. This is what stops the retry problem fixed in #48 coming back; an end-to-end test covers it.
+5. **Q11 config rules** (empty means unset, warn below stale, unique `ENV_ORDER`, `--env-file-if-exists`): docs/02 and `.env.example` updated in the T2.2 PR.
+6. **Q2 task order** T2.2 → T2.3 → T2.6 → T2.4 → T2.5: the error shape existed before the 401/400/409 responses needed it. Changed order only, no design change.
+7. **Q4 matrix scope**: the 413 row is covered now; the 429 row waits for T5.1 and the two read rows for T3.3, so the M2 gate is the in-scope rows.
+**Task reviews (Code0 code, checked before commit):**
+| Task | Verdict | Checked how | Findings |
+|---|---|---|---|
+| T2.2 `feat(server): validate configuration at boot` | accepted | read the diff; lint, typecheck, 29 config tests and 251 overall green; ran `main.ts` with a bad config (prints variable names only, exit 1); confirmed `tsx --env-file-if-exists` reads a file and tolerates a missing one | (1) process: Code0 staged its own `.code0/tasks/…md` plan pointer, contrary to its own note; unstaged, and `.code0/` added to the local git exclude. (2) nit: number parsing accepts `0x10` (16) and `1e3` (1000); not fixed. Code0 could not commit or install itself in this run, so the commit (`1864bde`) and the T2.3 installs were made on its request. Test-first could not be verified: the work arrived already written |
+
+| T2.3 `feat(server): add deployments repository with indexes` | accepted with 1 edit | read every file; lint, typecheck, 265 tests; the 13 repository tests run on the in-memory server **and** on a real `mongo:8.0` (as CI), 8 repeats stable (the 20-concurrent-insert test never flaked); three hand-made mutants: buffering allowed → caught, unique index removed → 4 tests fail, `_id` sort removed → **not caught** | (1) **test gap (found by me):** no test could tell `sort({ _id: 1 })` from natural order, because Mongo returns insertion order and the test inserted in order. Added a test that writes the newer `_id` first; it fails without the sort. My first version of that test failed on the correct code (raw inserts had no `idempotencyKey`, colliding on `null` in the unique index): my error, fixed before commit. (2) nit: two comments in `mongo.ts` read awkwardly ("CI retries; a silent wait helps nobody"); left. (3) integration tests live next to the repository, not in `server/test/integration/` (docs/05 lists repository tests separately; plan said so); fine. Dependency versions were pinned by me to releases at least two weeks old (mongoose 9.13.2, mongodb-memory-server 11.4.0); Code0 had not installed them |
+| T2.6 `feat(server): add error mapping, request ids, logging and ready probe` | **built by me, not Code0** | Code0's phase could not run (its session is bound to a stale branch; see "Where Code0 did not help"). I implemented the plan as written, with the answers above. Checked with 4 hand-made mutants (no redaction, a 500 echoing the error message, any inbound request id accepted, `/ready` skipping the ping), all caught; the real server run through a Mongo outage | none to report (not Code0's code) |
+| T2.4 `feat(server): add API keys with hashed storage and CLI` | **built by me, not Code0** | same reason; 6 mutants (hash comparison skipped, last-use awaited, revoked keys active in Mongo, key stored instead of its hash, ambiguous prefix revoking the first match, unknown well-formed keys accepted), all caught; the CLI run for real against Mongo, including a connection string with a password | none to report |
+| T2.5 `feat(server): add POST /deployments with validation and idempotency` | **built by me, not Code0** | same reason; the in-scope docs/05 Ingest matrix on real Mongo (38 integration + 27 unit tests, 8 of 8 repeated runs of the 20-concurrent test stable); 7 mutants all caught | none to report |
+
+| Metric (M2) | Value |
+|---|---|
+| Code0 commits created | **0.** T2.2 and T2.3 were written by Code0 but committed by me on its request (`1864bde`, `e0e9477`); T2.4–T2.6 were built by me after Code0's phase could not run |
+| Commit subjects passing `check-commits.sh` unedited | n/a for commits (Code0 made none). The five task titles in its plan all pass `lint-commit-msg.sh` unedited (**5/5**, longest 69 characters, using the shortened T2.6 subject) |
+| Estimated vs actual hours for the milestone | 3 h estimated (docs/08); actual not measured |
+| Defects found in Code0-produced code during my review | **1 defect and 3 smaller points** across the two Code0-written tasks: T2.3 test gap (the repo pin sort was untested; fixed by me), T2.2 `.code0/` plan file staged (process), T2.2 numbers accept `0x10` and `1e3` (nit), T2.3 two awkward comments (nit). No defect in T2.2's or T2.3's production code |
+**Outcome (plain words):** Code0's M2 plan was the best of the two: it read the repo state, found a real conflict between docs, kept the commit format right and put the dangerous commands off its allowlist. Its answers to the open questions changed the design in four places (above). Execution was the problem: its session is bound to one branch, which broke the one-branch-per-task rule, and its allowlist could not commit or install, so a person had to do both after each task. Net for M2: Code0 contributed the plan and the code for T2.2 and T2.3 (reviewed, one test gap fixed); I built T2.4, T2.5 and T2.6 from its plan.
 
 ## Use 2 — Test Writer + mutation testing
 **Method:** Stryker 10.1.1 with `@stryker-mutator/vitest-runner` 10.1.1 (Vitest 5.1.2), `coverageAnalysis: perTest`; the manual sample fallback was not needed. Command: `npm run mutate` (about 18 s per run, 2026-12-19).
@@ -191,6 +251,9 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 
 ## Where Code0 did not help
 (limits hit, wrong or noisy output, slowdowns, things that were faster by hand; be specific)
+
+- **Plans are bound to one branch (found 2026-12-19, M2).** A plan session stores one `planBranch` (here `feat/t2.2-config`) and every phase run checks that branch out first, whatever branch the working tree is on. This conflicts with the repo's one-branch-per-task rule: after T2.2 and T2.3 had merged, Phase 2 still ran on the stale T2.2 branch, which lacked T2.3 (`ports.ts`, the repository, `pino`), so Code0 correctly refused to continue and stopped. Two runs were lost. Switching branches by hand did not help, because the next run switched back (visible in `git reflog`). The panel header ("editing · feat/t2.2-config") shows the branch but offers no way to change it. Evidence: the `git reflog` checkout events right after my switch, and the `planBranch` field in that session's file under the extension's `agent-sessions` folder. Workarounds: one new Code0 session per task, or merging `main` into the plan branch before each phase. I built the rest of M2 myself, so the M2 Code0 commit count stays at 0.
+- **The allowlist was too narrow to finish a task.** Code0 could not run `git`, `npm install` or `prettier --write`, so each task needed a person to commit and install, even though its plan listed those commands.
 
 ## Lessons
 (what I'd do differently; where I'd use Code0 more or less)
