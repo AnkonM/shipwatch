@@ -83,6 +83,10 @@ describe("rankSuspects", () => {
   it.each<{ name: string; overrides: Partial<SuspectCandidate> }>([
     { name: "a failed deploy", overrides: { status: "failed", kind: "failed" } },
     { name: "a deploy to another environment", overrides: { environment: "staging" } },
+    // rankSuspects is public and its candidates are assembled by the service, so each check must
+    // hold on its own even for combinations deriveTimeline never produces.
+    { name: "a failed fact labelled deploy", overrides: { status: "failed", kind: "deploy" } },
+    { name: "a successful fact labelled failed", overrides: { kind: "failed" } },
   ])("excludes $name", ({ overrides }) => {
     expect(services([candidate("x", 5, overrides)])).toEqual([]);
   });
@@ -96,6 +100,13 @@ describe("rankSuspects", () => {
   it("returns at most 10 suspects", () => {
     const many = Array.from({ length: 12 }, (_, i) => candidate(`svc-${i}`, i));
     expect(rank(many)).toHaveLength(10);
+  });
+
+  it("keeps the 10 highest scores, not the first 10 candidates", () => {
+    // Oldest first, so cutting before sorting would keep the two weakest and drop the two best.
+    const many = Array.from({ length: 12 }, (_, i) => candidate(`svc-${11 - i}`, 11 - i));
+    const kept = rank(many).map((s) => s.service);
+    expect(kept).toEqual(Array.from({ length: 10 }, (_, i) => `svc-${i}`));
   });
 
   it("orders ties on score and time by service name", () => {
