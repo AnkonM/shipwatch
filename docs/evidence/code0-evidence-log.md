@@ -290,6 +290,9 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 - **Plans are bound to one branch (found 2026-12-19, M2).** A plan session stores one `planBranch` (here `feat/t2.2-config`) and every phase run checks that branch out first, whatever branch the working tree is on. This conflicts with the repo's one-branch-per-task rule: after T2.2 and T2.3 had merged, Phase 2 still ran on the stale T2.2 branch, which lacked T2.3 (`ports.ts`, the repository, `pino`), so Code0 correctly refused to continue and stopped. Two runs were lost. Switching branches by hand did not help, because the next run switched back (visible in `git reflog`). The panel header ("editing · feat/t2.2-config") shows the branch but offers no way to change it. Evidence: the `git reflog` checkout events right after my switch, and the `planBranch` field in that session's file under the extension's `agent-sessions` folder. Workarounds: one new Code0 session per task, or merging `main` into the plan branch before each phase. I built the rest of M2 myself, so the M2 Code0 commit count stays at 0.
 - **The allowlist was too narrow to finish a task.** Code0 could not run `git`, `npm install` or `prettier --write`, so each task needed a person to commit and install, even though its plan listed those commands.
 
+## Decisions
+Response schemas stay non-strict on purpose. Strict checks apply to what clients send (ingest does this). Strict responses would make the UI reject fields the server adds later, and the contract tests already catch a server leaking a field.
+
 ## Lessons
 (what I'd do differently; where I'd use Code0 more or less)
 
