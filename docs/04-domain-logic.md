@@ -65,7 +65,7 @@ Boundaries are inclusive. `level` comes from the exact fractional age; `days` is
 | ahead 9 / 10 / 24 / 25 | cfg 10/25 | `ok / warn / warn / stale` |
 
 ## 4. `pending.ts`
-`extractPrNumbers(message): number[]` — scan the **first line only**: every `\(#(\d+)\)` plus `^Merge pull request #(\d+)`. Unique, in order of appearance, integers 1–999 999 999; ignore `#0` and longer digit runs.
+`extractPrNumbers(message): number[]` — scan the **first line only**: every `\(#(\d+)\)` plus `^Merge pull request #(\d+)`. Unique, in order of appearance, integers 1–999 999 999; ignore `#0` and longer digit runs. The digit-run length is checked before the value, so a zero-padded run longer than 9 digits, such as `(#0000000001)`, is ignored.
 `toPendingCommit(raw): PendingCommit` — `shortSha` = first 7; `title` = first line trimmed, ≤120 chars **including** the `…` (longer lines become the first 119 characters + `…`); `prNumbers` from above. PR numbers are ordered by their position in the line, across both patterns.
 `summarizeCompare(cmp, cfg): DiffSummary` where `cmp` is the result of `compare(base = target env sha, head = source env sha)`:
 
