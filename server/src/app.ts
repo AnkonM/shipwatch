@@ -34,9 +34,6 @@ export function createApp(deps: AppDeps): Express {
       customProps: (_req, res) => ({ reqId: (res.locals as { requestId: string }).requestId }),
     }),
   );
-  // docs/05: a body over 100 kB is answered with 413 (the error handler maps it).
-  app.use(express.json({ limit: "100kb" }));
-
   app.use(API_PREFIX, healthRouter(deps.deploymentsRepo));
   app.use(
     API_PREFIX,

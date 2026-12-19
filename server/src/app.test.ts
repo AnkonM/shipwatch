@@ -68,10 +68,46 @@ describe("the API 404", () => {
   });
 });
 
-describe("request body handling on the whole app", () => {
-  it("answers malformed JSON with 400 before any route sees it", async () => {
+describe("request body handling on the ingest route", () => {
+  const URL = "/api/v1/deployments";
+  const hugeBody = JSON.stringify({ filler: "x".repeat(101 * 1024) });
+
+  // Authentication comes first, so a caller without a key cannot make the server read or judge a body.
+  it("answers 401, not 413, for a body over 100 kB with no key", async () => {
     const res = await request(buildTestApp().app)
-      .post("/api/v1/anything")
+      .post(URL)
+      .set("content-type", "application/json")
+      .send(hugeBody);
+
+    expect(res.status).toBe(401);
+    expect(errorOf(res).code).toBe("UNAUTHORIZED");
+  });
+
+  it("answers 401, not 400, for malformed JSON with no key", async () => {
+    const res = await request(buildTestApp().app)
+      .post(URL)
+      .set("content-type", "application/json")
+      .send("{broken");
+
+    expect(res.status).toBe(401);
+    expect(errorOf(res).code).toBe("UNAUTHORIZED");
+  });
+
+  it("answers 401 for a huge body with a key nobody issued", async () => {
+    const res = await request(buildTestApp().app)
+      .post(URL)
+      .set("x-api-key", `sw_${"Z".repeat(43)}`)
+      .set("content-type", "application/json")
+      .send(hugeBody);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("answers malformed JSON with 400 when the key is valid", async () => {
+    const t = buildTestApp();
+    const res = await request(t.app)
+      .post(URL)
+      .set("x-api-key", await t.issueKey())
       .set("content-type", "application/json")
       .send("{broken");
 
@@ -79,22 +115,27 @@ describe("request body handling on the whole app", () => {
     expect(errorOf(res).code).toBe("VALIDATION_ERROR");
   });
 
-  it("answers a body over 100 kB with 413", async () => {
-    const res = await request(buildTestApp().app)
-      .post("/api/v1/anything")
+  it("answers a body over 100 kB with 413 when the key is valid", async () => {
+    const t = buildTestApp();
+    const res = await request(t.app)
+      .post(URL)
+      .set("x-api-key", await t.issueKey())
       .set("content-type", "application/json")
-      .send(JSON.stringify({ filler: "x".repeat(101 * 1024) }));
+      .send(hugeBody);
 
     expect(res.status).toBe(413);
     expect(errorOf(res).code).toBe("PAYLOAD_TOO_LARGE");
   });
 
-  it("accepts a body just under 100 kB", async () => {
-    const res = await request(buildTestApp().app)
-      .post("/api/v1/anything")
+  it("reads a body just under 100 kB and judges its fields instead", async () => {
+    const t = buildTestApp();
+    const res = await request(t.app)
+      .post(URL)
+      .set("x-api-key", await t.issueKey())
       .set("content-type", "application/json")
       .send(JSON.stringify({ filler: "x".repeat(90 * 1024) }));
 
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
+    expect(errorOf(res).message).toBe("Invalid request");
   });
 });
