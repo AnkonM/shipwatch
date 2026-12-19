@@ -1,4 +1,12 @@
-import type { Cell, DiffSummary, Overview, OverviewService } from "../api/types.js";
+import type {
+  Cell,
+  DiffSummary,
+  Overview,
+  OverviewService,
+  PendingCommit,
+  ServiceDetail,
+  TimelineEntry,
+} from "../api/types.js";
 
 export const GENERATED_AT = "2026-12-18T12:00:00.000Z";
 
@@ -57,3 +65,49 @@ export const diff = {
     truncated,
   }),
 };
+
+export function aCommit(overrides: Partial<PendingCommit> = {}): PendingCommit {
+  return {
+    sha: "1111111aaaa222222bbbb333333cccc444444dd",
+    shortSha: "1111111",
+    title: "Fix retry loop",
+    author: "sam",
+    date: "2026-12-17T10:00:00.000Z",
+    url: "https://github.com/acme/shop-api/commit/1111111aaaa222222bbbb333333cccc444444dd",
+    prNumbers: [123],
+    ...overrides,
+  };
+}
+
+export function aDetail(overrides: Partial<ServiceDetail> = {}): ServiceDetail {
+  return {
+    name: "api",
+    repo: "acme/shop-api",
+    cells: aService().cells,
+    promotions: [
+      { from: "dev", to: "staging", diff: { state: "in_sync", level: "ok" }, commits: [] },
+      {
+        from: "staging",
+        to: "prod",
+        diff: diff.ahead(2),
+        commits: [aCommit(), aCommit({ shortSha: "2222222", title: "Add cache", prNumbers: [] })],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export function anEntry(overrides: Partial<TimelineEntry> = {}): TimelineEntry {
+  return {
+    id: "e1",
+    environment: "prod",
+    sha: "9fceb02aa11bb22cc33dd44ee55ff66aa77bb88c",
+    shortSha: "9fceb02",
+    version: "v1.4.2",
+    status: "success",
+    kind: "deploy",
+    deployedAt: "2026-12-18T09:00:00.000Z",
+    deployedBy: "ankon",
+    ...overrides,
+  };
+}

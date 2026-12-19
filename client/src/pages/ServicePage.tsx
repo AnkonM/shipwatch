@@ -1,7 +1,47 @@
 import { useParams } from "react-router";
+import { useServiceDetail } from "../api/queries.js";
+import { EnvCell } from "../components/EnvCell.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { PendingChanges } from "../components/PendingChanges.js";
+import { QueryView } from "../components/QueryView.js";
+import { RefreshButton } from "../components/RefreshButton.js";
+import { Timeline } from "../components/Timeline.js";
+import { useNow } from "../lib/clock.js";
 
 export function ServicePage() {
-  const { name } = useParams();
-  return <PageHeading>{name}</PageHeading>;
+  // The route guarantees :name; "" only keeps the type honest.
+  const { name = "" } = useParams();
+  const query = useServiceDetail(name);
+  const now = useNow();
+
+  return (
+    <>
+      <div className="page-title-row">
+        <PageHeading>{name}</PageHeading>
+        <RefreshButton onRefresh={() => void query.refetch()} refreshing={query.isFetching} />
+      </div>
+      <QueryView query={query} what="the service">
+        {(detail) => (
+          <>
+            <p>
+              <a href={`https://github.com/${detail.repo}`}>{detail.repo}</a>
+            </p>
+            <h2>Live now</h2>
+            <div className="cell-row">
+              {detail.cells.map((cell) => (
+                <div key={cell.environment} className="cell-card">
+                  <h3>{cell.environment}</h3>
+                  <EnvCell cell={cell} now={now} />
+                </div>
+              ))}
+            </div>
+            <h2>Waiting to ship</h2>
+            <PendingChanges repo={detail.repo} promotions={detail.promotions} />
+            <h2>Timeline</h2>
+            <Timeline service={name} environments={detail.cells.map((c) => c.environment)} />
+          </>
+        )}
+      </QueryView>
+    </>
+  );
 }
