@@ -10,7 +10,7 @@
 | Backend used (OpenRouter free / CLI name+version) | A supported CLI backend, not OpenRouter (named in the README "AI development experience" section) |
 | Daily limit behaviour observed | Not hit yet |
 | Index freshness notes (default branch/committed code) | Files panel showed `shipwatch · 54 indexed`; Graph is linear (one line of history) so far |
-| Session Usage day-0 screenshot | `img/e0-session-usage-day0.png`, captured 2026-12-18 20:50 CET. **Not a zero baseline:** it was taken after two earlier Code0 runs (PR Reviewer on #46: 8.5k tokens; Spec Keeper brief on #47: 7.0k tokens) and shows 19k tokens over 7 days |
+| Session Usage day-0 screenshot | `img/e0-session-usage-day0.png` (cropped to the Files and Session Usage panels), captured 2026-12-18 20:50 CET. **Not a zero baseline:** it was taken after two earlier Code0 runs (PR Reviewer on #46: 8.5k tokens; Spec Keeper brief on #47: 7.0k tokens) and shows 19k tokens over 7 days |
 
 ## Session Usage snapshots (Code0 → Session Usage)
 | Date | Tokens | Prompts | Tool calls | Working time | Screenshot |
