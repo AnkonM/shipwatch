@@ -13,12 +13,18 @@ export class FakeGitHub implements GitHubGateway {
     getPullRequest: [] as { repo: string; number: number }[],
     resolveSha: [] as { repo: string; ref: string }[],
   };
-  private readonly compares = new Map<string, CompareResult | Error>();
+  private readonly compares = new Map<string, CompareResult | Error | Promise<CompareResult>>();
   private readonly pulls = new Map<string, PullRequestInfo | Error>();
   private readonly shas = new Map<string, string | Error>();
   private failure: Error | undefined;
 
-  whenCompare(repo: string, base: string, head: string, answer: CompareResult | Error): this {
+  /** `answer` may be a promise the test settles later (or never), to model a slow GitHub. */
+  whenCompare(
+    repo: string,
+    base: string,
+    head: string,
+    answer: CompareResult | Error | Promise<CompareResult>,
+  ): this {
     this.compares.set(key(repo, base, head), answer);
     return this;
   }
@@ -54,7 +60,7 @@ export class FakeGitHub implements GitHubGateway {
     return this.answer(this.shas.get(key(repo, ref)), `resolve ${repo} ${ref}`);
   }
 
-  private answer<T>(scripted: T | Error | undefined, what: string): Promise<T> {
+  private answer<T>(scripted: T | Error | Promise<T> | undefined, what: string): Promise<T> {
     const result = this.failure ?? scripted;
     if (result === undefined) return Promise.reject(new Error(`FakeGitHub: unscripted ${what}`));
     return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);

@@ -100,6 +100,7 @@ Order of checks: authentication (401), body size (413) and JSON syntax (400) fir
   }]
 }
 ```
+- `environments` is the configured `ENV_ORDER` names in order (even before anything is deployed there), then any other environment seen in the data, alphabetically. The overview has one 8-second budget: a promotion whose compare has not finished by then is `unavailable`, and everything else is still returned.
 - `cells` contains **every** environment in `environments`; `live` is `null` if never deployed. `age.level` is `ok|warn|stale` for non-final environments and `none` for the final one (and when `live` is null).
 - `lastAttempt` = most recent *failed* deploy newer than the live one (or any failed deploy if none is live), else `null`: `{ "status": "failed", "at": "…", "sha": "…" }`.
 - `diff.state` ∈ `in_sync | ahead | target_ahead | diverged | unknown | unavailable`.

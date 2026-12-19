@@ -1,3 +1,4 @@
+import type { DeploymentFact } from "@shipwatch/shared";
 import mongoose, { Schema, type Connection, type Model } from "mongoose";
 import {
   DuplicateError,
@@ -35,6 +36,23 @@ export function mapDuplicateKeyError(err: unknown): unknown {
   return code === DUPLICATE_KEY ? new DuplicateError({ cause: err }) : err;
 }
 
+interface StoredDeployment extends NewDeployment {
+  _id: { toString(): string };
+}
+
+/** The domain's view of a stored event: no repo, receive time or idempotency key. */
+function toFact(doc: StoredDeployment): DeploymentFact {
+  return {
+    id: doc._id.toString(),
+    environment: doc.environment,
+    sha: doc.sha,
+    status: doc.status,
+    deployedAt: doc.deployedAt,
+    ...(doc.version != null && { version: doc.version }),
+    ...(doc.deployedBy != null && { deployedBy: doc.deployedBy }),
+  };
+}
+
 export class MongoDeploymentsRepo implements DeploymentsRepo {
   private readonly model: Model<NewDeployment>;
 
@@ -66,6 +84,43 @@ export class MongoDeploymentsRepo implements DeploymentsRepo {
     // insert is the pin. ObjectIds grow with insertion time.
     const first = await this.model.findOne({ service }, { repo: 1 }).sort({ _id: 1 }).lean();
     return first?.repo ?? null;
+  }
+
+  private async distinctStrings(field: "service" | "environment"): Promise<string[]> {
+    const values: unknown[] = await this.model.distinct(field);
+    return values.filter((value): value is string => typeof value === "string");
+  }
+
+  async listServices(): Promise<{ name: string; repo: string }[]> {
+    const names = await this.distinctStrings("service");
+    const services = await Promise.all(
+      names.map(async (name) => ({ name, repo: (await this.repoForService(name)) ?? "" })),
+    );
+    return services.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
+
+  async environments(): Promise<string[]> {
+    return this.distinctStrings("environment");
+  }
+
+  async recentByService(service: string, since: Date): Promise<DeploymentFact[]> {
+    const docs = await this.model.find({ service, deployedAt: { $gte: since } }).lean();
+    return docs.map(toFact);
+  }
+
+  async latestSuccessByEnvironment(service: string): Promise<DeploymentFact[]> {
+    // Sorted like deriveTimeline orders events (time, then id), so the first of each group is the
+    // event the timeline would call live.
+    const docs = await this.model
+      .aggregate<StoredDeployment>([
+        { $match: { service, status: "success" } },
+        { $sort: { environment: 1, deployedAt: -1, _id: -1 } },
+        { $group: { _id: "$environment", doc: { $first: "$$ROOT" } } },
+        { $replaceRoot: { newRoot: "$doc" } },
+        { $sort: { environment: 1 } },
+      ])
+      .exec();
+    return docs.map(toFact);
   }
 
   async ping(): Promise<void> {

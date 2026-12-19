@@ -1,13 +1,17 @@
 import type { z } from "zod";
 import type {
+  CellSchema,
   DeploymentEventSchema,
   DeploymentFactSchema,
   DeploymentStatusSchema,
   DiffSummarySchema,
   LevelSchema,
+  OverviewResponseSchema,
   PendingCommitSchema,
+  ServiceDetailResponseSchema,
   TimelineEntrySchema,
   TimelineKindSchema,
+  TimelineResponseSchema,
 } from "./schemas.js";
 
 // Domain types inferred from the schemas, so there is one definition of each shape (ADR-0003).
@@ -23,3 +27,7 @@ export type PendingCommit = z.infer<typeof PendingCommitSchema>;
 /** Commits waiting between two adjacent environments (docs/03 `diff`). */
 export type DiffSummary = z.infer<typeof DiffSummarySchema>;
 export type DiffState = DiffSummary["state"];
+export type Cell = z.infer<typeof CellSchema>;
+export type OverviewResponse = z.infer<typeof OverviewResponseSchema>;
+export type ServiceDetailResponse = z.infer<typeof ServiceDetailResponseSchema>;
+export type TimelineResponse = z.infer<typeof TimelineResponseSchema>;
