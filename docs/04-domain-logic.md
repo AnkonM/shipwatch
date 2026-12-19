@@ -107,7 +107,7 @@ This is a **heuristic**, not root-cause analysis. README must say so.
 | score halves every 60 min | deploy at 60 min = 0.5 (±0.001) |
 
 ## 7. `changelog.ts` (Should)
-`buildChangelog(commits: PendingCommit[]): string` — markdown. Group by Conventional Commit type in the title: `feat` → "Features", `fix` → "Fixes", everything else → "Other". Within a group oldest → newest. Line: `- <title without type prefix> (#pr) — <author>` (omit `(#pr)` when absent; don't duplicate a number already in the title). Empty input → `No pending changes.`
+`buildChangelog(commits: PendingCommit[]): string` — markdown. Group by Conventional Commit type in the title: `feat` → "Features", `fix` → "Fixes", everything else → "Other". Within a group oldest → newest. Line: `- <title without type prefix> (#pr) — <author>` (omit `(#pr)` when absent; don't duplicate a number already in the title). Empty input → `No pending changes.` Format: `## Features`, `## Fixes`, `## Other` in that order, empty groups omitted, groups separated by a blank line; the `type(scope)!: ` prefix is stripped in every group, titles that are not Conventional Commits are kept as is; within a group, equal dates keep input order; PR numbers missing from the title are appended as `(#1, #2)`.
 
 ## 8. Utilities (`sha.ts`)
 `normalizeSha(s)` lowercases and validates 40-hex (throws on invalid) · `shortSha(s)` first 7 · `isHexPrefix(s)` 7–40 hex.
