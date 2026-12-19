@@ -3,7 +3,7 @@ import type { RequestHandler } from "express";
 import type { Logger } from "../../logger.js";
 import { API_KEY_PATTERN, hashApiKey } from "../../services/apiKeys.js";
 import type { ApiKeyRepo, Clock } from "../../services/ports.js";
-import { UnauthorizedError } from "../errors.js";
+import { UnauthorizedError } from "../../errors.js";
 
 export interface AuthDeps {
   apiKeyRepo: ApiKeyRepo;

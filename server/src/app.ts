@@ -2,7 +2,7 @@ import { API_PREFIX } from "@shipwatch/shared";
 import express, { type Express } from "express";
 import { pinoHttp } from "pino-http";
 import type { Config } from "./config.js";
-import { NotFoundError } from "./http/errors.js";
+import { NotFoundError } from "./errors.js";
 import { errorHandler } from "./http/middleware/error.js";
 import { requireApiKey } from "./http/middleware/auth.js";
 import { requestId } from "./http/middleware/requestId.js";

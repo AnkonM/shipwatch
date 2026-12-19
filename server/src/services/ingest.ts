@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { DeploymentEvent } from "@shipwatch/shared";
-import { ConflictError, ValidationError } from "../http/errors.js";
+import { ConflictError, ValidationError } from "../errors.js";
 import type { Clock, DeploymentsRepo, InsertResult } from "./ports.js";
 
 /** A CI clock can run ahead of ours a little; more than this is a mistake worth rejecting. */

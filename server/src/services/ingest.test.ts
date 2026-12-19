@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { T0, minutesAfterT0, sha } from "../../test/builders.js";
 import { FixedClock } from "../../test/fakes/clock.js";
 import { FakeDeploymentsRepo } from "../../test/fakes/deploymentsRepo.js";
-import { ConflictError, ValidationError } from "../http/errors.js";
+import { ConflictError, ValidationError } from "../errors.js";
 import { createIngestService, deriveIdempotencyKey } from "./ingest.js";
 
 function anEvent(overrides: Partial<DeploymentEvent> = {}): DeploymentEvent {
