@@ -57,12 +57,12 @@ Mutation score on domain is **reported, not gated** (target ≥80%; record in ev
 
 **Changes:** window edges inclusive · future `at` → 400 · failed excluded · env default is last in order · service boost reorders · `commitCount` null when GitHub fails (response still 200).
 
-**Contract:** every 2xx body in this suite is parsed with the shared zod schema in a helper `expectContract(schema, body)`. This guarantees the client's types are honest.
+**Contract:** every 2xx body from the real app in this suite is parsed with its shared zod schema. Tests use `contractAgent(app)` (server/test/contract.ts) instead of `request(app)`: it checks each successful response against the schema registered for its route in `ROUTE_SCHEMAS`, and fails a 2xx from a route with no schema. A registry test fails if the app mounts a route with no entry (read from Express itself, so nobody has to remember to list it) or if the registry and the `###` endpoint headings of docs/03 disagree. `expectContract(schema, body)` is still used where a test wants the typed body.
 
 **Health:** `/ready` returns 503 when the repository `ping()` rejects (fake).
 
 ## GitHub adapter tests (`server/test/fixtures/github/`)
-Fixtures: `compare-ahead.json`, `compare-identical.json`, `compare-diverged.json`, `compare-250.json`, `pull-merged.json`, `pull-open.json`, `commit-resolve.json`, `error-404.json`, `error-403-ratelimit.json`, `error-500.json`. Trim real responses to needed fields. Assert: mapping to `CompareResult`; 404 → `GitHubNotFoundError`; 403/429 with rate-limit headers → `GitHubRateLimitError`; one retry on 5xx then `GitHubUnavailableError`; timeout → `GitHubUnavailableError`.
+Fixtures (see server/test/fixtures/github/README.md for which are real captures and which are synthetic; a 250-commit compare is built in code, because the repo has fewer than 250 commits): `compare-ahead.json`, `compare-identical.json`, `compare-diverged.json`, `pull-merged.json`, `pull-open.json`, `commit-resolve.json`, `error-404.json`, `error-403-ratelimit.json`, `error-500.json`. Trim real responses to needed fields. Assert: mapping to `CompareResult`; 404 → `GitHubNotFoundError`; 403/429 with rate-limit headers → `GitHubRateLimitError`; one retry on 5xx then `GitHubUnavailableError`; timeout → `GitHubUnavailableError`.
 
 ## Repository tests
 Real Mongo: unique `idempotencyKey` violation maps to a typed `DuplicateError`; indexes exist (`listIndexes`); queries respect the compound index (assert via `explain` stage ≠ `COLLSCAN` for the main query).

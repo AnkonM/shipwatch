@@ -128,7 +128,7 @@ Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
     { "environment": "prod",    "deployedSha": null, "contained": null, "reason": "no_deploy" }
   ] }
 ```
-`state: "not_merged"` (open or closed-unmerged PR) returns `environments: []`. `contained` is `true|false|null`; `reason` ∈ `no_deploy | unavailable`. Unknown PR → 404; GitHub down → 502 (the only read path that requires GitHub).
+`state: "not_merged"` (open or closed-unmerged PR) returns `environments: []`, and `target.sha` is the PR's head commit (it has no merge commit). `environments` lists the same columns as the overview (the configured `ENV_ORDER` names, then any others seen), so an environment with nothing deployed still appears with `reason: "no_deploy"`; an environment whose deploys all failed counts as not deployed. The 8-second budget covers the per-environment compares; finding the PR or resolving a short sha comes first and has only the gateway's own limits (5 seconds per attempt, one retry on a 5xx). GitHub answers an ambiguous short sha the same way as an unknown one (422 "No commit found"; checked with a 1-character prefix that matches 7 commits), so both are a 404; use a longer sha. A full 40-character `sha` is not checked against GitHub; if it does not exist, each environment's compare fails and shows `reason: "unavailable"`. `contained` is `true|false|null`; `reason` ∈ `no_deploy | unavailable`. Unknown PR → 404; GitHub down → 502 (the only read path that requires GitHub).
 
 ### `GET /changes?at=<ISO>&windowMinutes=120&environment=prod&service=api`
 `at` required and not in the future; `windowMinutes` 1–1440 (default 120); `environment` default = last in `ENV_ORDER`; `service` optional (boosts, does not filter).
@@ -139,7 +139,7 @@ Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
                  "deployedAt": "…", "deployedBy": "ankon", "minutesBefore": 12,
                  "previousSha": "…", "commitCount": 5 }] }
 ```
-`commitCount` is best-effort for the top 5 (compare previous→this) and `null` when unavailable. Max 10 suspects. `minutesBefore` is a whole number of minutes; `previousSha` is `null` for the first deploy of a service in that environment.
+`commitCount` is best-effort and only for the top 5 (one GitHub compare, previous→this): `ahead` gives how many commits ahead, `identical` gives 0, and a rollback or split history (`behind`, `diverged`) gives `null`; it is also `null` when there is no previous deploy, when GitHub fails, or when the 8-second budget ends, and the response is still 200. History is read from 90 days before `at` (ADR-0006), so a previous deploy older than that is unknown and `previousSha` is `null`; `at` itself may be any time in the past. Max 10 suspects. `minutesBefore` is a whole number of minutes; `previousSha` is `null` for the first deploy of a service in that environment.
 
 ### `GET /health` → `{ "status": "ok" }` · `GET /ready` → 200 `{ "status": "ok" }` or 503 `{ "status": "unavailable", "check": "mongo" }`
 

@@ -49,6 +49,18 @@ export class FakeDeploymentsRepo implements DeploymentsRepo {
     );
   }
 
+  recentAll(since: Date, until: Date): Promise<(DeploymentFact & { service: string })[]> {
+    return Promise.resolve(
+      this.rows
+        .map((row, i) => ({ ...toFact(row, i), service: row.service }))
+        .filter(
+          (fact) =>
+            fact.deployedAt.getTime() >= since.getTime() &&
+            fact.deployedAt.getTime() <= until.getTime(),
+        ),
+    );
+  }
+
   latestSuccessByEnvironment(service: string): Promise<DeploymentFact[]> {
     const latest = new Map<string, DeploymentFact>();
     this.rows.forEach((row, i) => {

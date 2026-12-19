@@ -44,3 +44,10 @@ export class ConflictError extends AppError {
     super(409, "CONFLICT", message);
   }
 }
+
+/** A read that needs GitHub could not get it (docs/03: only lookup by PR does). */
+export class UpstreamError extends AppError {
+  constructor(message = "GitHub could not be reached") {
+    super(502, "UPSTREAM_ERROR", message);
+  }
+}

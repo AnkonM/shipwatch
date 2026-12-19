@@ -1,5 +1,4 @@
 import { IngestResponseSchema } from "@shipwatch/shared";
-import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app.js";
 import { MongoApiKeyRepo } from "../../src/repositories/apiKeys.js";
@@ -7,7 +6,7 @@ import { MongoDeploymentsRepo } from "../../src/repositories/deployments.js";
 import { createLogger } from "../../src/logger.js";
 import { issueApiKey } from "../../src/services/apiKeys.js";
 import { T0, aConfig, minutesAfterT0, sha } from "../builders.js";
-import { errorOf, expectContract } from "../contract.js";
+import { contractAgent, errorOf, expectContract } from "../contract.js";
 import { FixedClock } from "../fakes/clock.js";
 import { InMemoryCompareCache } from "../fakes/compareCache.js";
 import { FakeGitHub } from "../fakes/githubGateway.js";
@@ -37,7 +36,7 @@ const anEvent = (overrides: Record<string, unknown> = {}) => ({
 
 /** `apiKey` null sends no x-api-key header at all (undefined would fall back to the real key). */
 const post = (body: unknown, apiKey: string | null = key) => {
-  const req = request(app).post(URL);
+  const req = contractAgent(app).post(URL);
   return (apiKey === null ? req : req.set("x-api-key", apiKey)).send(body as object);
 };
 
@@ -283,20 +282,20 @@ describe("POST /deployments: validation", () => {
   });
 
   it("answers 400 for a body that is not an object", async () => {
-    const res = await request(app).post(URL).set("x-api-key", key).send([1, 2, 3]);
+    const res = await contractAgent(app).post(URL).set("x-api-key", key).send([1, 2, 3]);
 
     expect(res.status).toBe(400);
     expect(errorOf(res).code).toBe("VALIDATION_ERROR");
   });
 
   it("answers 400 when there is no body at all", async () => {
-    const res = await request(app).post(URL).set("x-api-key", key);
+    const res = await contractAgent(app).post(URL).set("x-api-key", key);
 
     expect(res.status).toBe(400);
   });
 
   it("answers 400 for malformed JSON with a key", async () => {
-    const res = await request(app)
+    const res = await contractAgent(app)
       .post(URL)
       .set("x-api-key", key)
       .set("content-type", "application/json")

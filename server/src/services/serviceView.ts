@@ -7,7 +7,7 @@ import { assessAge } from "../domain/staleness.js";
 import { deriveTimeline, liveByEnvironment, type EnvironmentState } from "../domain/timeline.js";
 import type { Logger } from "../logger.js";
 import type { CompareService } from "./compare.js";
-import { GitHubError } from "./ports.js";
+import { compareOrDegrade } from "./safeCompare.js";
 
 /** docs/03: the service page lists at most this many pending commits per promotion. */
 export const MAX_PENDING_COMMITS = 50;
@@ -97,29 +97,16 @@ export async function buildServiceView(
       if (source.sha === target.sha) return { from, to, diff: IN_SYNC, commits: [] };
 
       // base = what the target runs, head = what the source runs: "ahead" is what is waiting.
-      const outcome = await Promise.race([
-        deps.compare.compare(repo, target.sha, source.sha).then(
-          (result) => ({ result }),
-          (error: unknown) => ({ error }),
-        ),
-        expired.then(() => "timeout" as const),
-      ]);
-
-      if (outcome === "timeout") {
-        log.warn({ service: name, from, to }, "compare did not finish in the time budget");
-        return { from, to, diff: UNAVAILABLE, commits: [] };
-      }
-      if ("error" in outcome) {
-        // GitHub trouble is expected and already logged by the gateway; anything else is a bug or
-        // a broken dependency and must be visible.
-        if (!(outcome.error instanceof GitHubError)) {
-          log.error(
-            { err: outcome.error, service: name, from, to },
-            "unexpected error comparing; showing the pair as unavailable",
-          );
-        }
-        return { from, to, diff: UNAVAILABLE, commits: [] };
-      }
+      const outcome = await compareOrDegrade({
+        compare: deps.compare,
+        repo,
+        base: target.sha,
+        head: source.sha,
+        expired,
+        log,
+        context: { service: name, from, to },
+      });
+      if (!outcome.ok) return { from, to, diff: UNAVAILABLE, commits: [] };
       const diff = summarizeCompare(outcome.result, deps.config.behind);
       const commits =
         input.includeCommits && diff.state === "ahead"

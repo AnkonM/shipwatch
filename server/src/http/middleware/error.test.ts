@@ -6,7 +6,13 @@ import { z } from "zod";
 import { errorOf } from "../../../test/contract.js";
 import { buildTestApp } from "../../../test/app.js";
 import { createLogger } from "../../logger.js";
-import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../../errors.js";
+import {
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+  UpstreamError,
+  ValidationError,
+} from "../../errors.js";
 import { errorHandler } from "./error.js";
 import { requestId } from "./requestId.js";
 
@@ -29,6 +35,7 @@ describe("error handler: known errors", () => {
     { error: new UnauthorizedError(), status: 401, code: "UNAUTHORIZED" },
     { error: new NotFoundError("Unknown service"), status: 404, code: "NOT_FOUND" },
     { error: new ConflictError("Repo differs"), status: 409, code: "CONFLICT" },
+    { error: new UpstreamError(), status: 502, code: "UPSTREAM_ERROR" },
   ])("answers $code with HTTP $status", async ({ error, status, code }) => {
     const res = await request(appThatThrows(() => error)).post("/boom");
 

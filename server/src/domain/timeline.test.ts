@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { aFact, minutesAfterT0, sha } from "../../test/builders.js";
 import { deepFreeze } from "../../test/deepFreeze.js";
 import { permutations } from "../../test/permutations.js";
-import { deriveTimeline, liveByEnvironment, previousSuccess } from "./timeline.js";
+import { deriveTimeline, liveByEnvironment, previousSuccess, withPreviousSha } from "./timeline.js";
 
 /** One fact: `id`, sha label, minutes after T0, optional overrides. */
 function fact(id: string, shaLabel: string, minute: number, extra: Partial<DeploymentFact> = {}) {
@@ -275,5 +275,67 @@ describe("previousSuccess edge cases", () => {
     const entry = timeline.find((e) => e.id === "5");
     if (!entry) throw new Error("fixture has no entry 5");
     expect(previousSuccess(timeline, entry)?.id).toBe("2");
+  });
+});
+
+describe("withPreviousSha", () => {
+  const previousShas = (facts: DeploymentFact[]) =>
+    withPreviousSha(deriveTimeline(deepFreeze(facts))).map((e) => e.previousSha);
+
+  it("is null for the first success in an environment", () => {
+    expect(previousShas([fact("1", "a", 1)])).toEqual([null]);
+  });
+
+  it("is the sha of the success just before, in the same environment", () => {
+    const facts = [fact("1", "a", 1), fact("2", "b", 2), fact("3", "c", 3)];
+
+    expect(previousShas(facts)).toEqual([null, sha("a"), sha("b")]);
+  });
+
+  it("keeps environments apart", () => {
+    const facts = [
+      fact("1", "a", 1),
+      fact("2", "x", 2, prod),
+      fact("3", "b", 3),
+      fact("4", "y", 4, prod),
+    ];
+
+    expect(previousShas(facts)).toEqual([null, null, sha("a"), sha("x")]);
+  });
+
+  it("skips failed attempts when looking for the previous success, but still gives them one", () => {
+    const facts = [fact("1", "a", 1), fact("2", "b", 2, failed), fact("3", "c", 3)];
+
+    expect(previousShas(facts)).toEqual([null, sha("a"), sha("a")]);
+  });
+
+  it("gives a redeploy the sha it repeats, and a rollback the one it left", () => {
+    const facts = [fact("1", "a", 1), fact("2", "b", 2), fact("3", "b", 3), fact("4", "a", 4)];
+
+    expect(previousShas(facts)).toEqual([null, sha("a"), sha("b"), sha("b")]);
+  });
+
+  it("agrees with previousSuccess for every entry", () => {
+    const facts = [
+      fact("1", "a", 1),
+      fact("2", "b", 2, failed),
+      fact("3", "x", 3, prod),
+      fact("4", "c", 4),
+      fact("5", "a", 5),
+      fact("6", "y", 6, prod),
+    ];
+    const timeline = deriveTimeline(facts);
+
+    const expected = timeline.map((e) => previousSuccess(timeline, e)?.sha ?? null);
+
+    expect(withPreviousSha(timeline).map((e) => e.previousSha)).toEqual(expected);
+  });
+
+  it("keeps every other field of the entry, and does not change its input", () => {
+    const timeline = deepFreeze(deriveTimeline([fact("1", "a", 1)]));
+
+    const [entry] = withPreviousSha(timeline);
+
+    expect(entry).toEqual({ ...timeline[0], previousSha: null });
   });
 });

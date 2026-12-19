@@ -290,6 +290,61 @@ describe("MongoDeploymentsRepo: read queries", () => {
     expect(latest?.id).toBe(second.id);
   });
 
+  it("returns every service's events from the given time on, each with its service name", async () => {
+    await put({ service: "api", deployedAt: minutesAfterT0(-60) });
+    const apiId = await put({ service: "api", deployedAt: minutesAfterT0(0), environment: "prod" });
+    const webId = await put({ service: "web", repo: "acme/web", deployedAt: minutesAfterT0(5) });
+
+    const facts = await repo.recentAll(T0, minutesAfterT0(60));
+
+    expect(facts.map((f) => [f.service, f.id]).sort()).toEqual(
+      [
+        ["api", apiId.id],
+        ["web", webId.id],
+      ].sort(),
+    );
+    expect(facts.find((f) => f.service === "api")).toMatchObject({
+      environment: "prod",
+      sha: sha("a"),
+      status: "success",
+      deployedAt: T0,
+    });
+  });
+
+  it("stops at the end time, both ends included, and leaves later events out", async () => {
+    await put({ sha: sha("start"), deployedAt: minutesAfterT0(0) });
+    await put({ sha: sha("end"), deployedAt: minutesAfterT0(10) });
+    await put({ sha: sha("after"), deployedAt: new Date(minutesAfterT0(10).getTime() + 1) });
+
+    const facts = await repo.recentAll(minutesAfterT0(0), minutesAfterT0(10));
+
+    expect(facts.map((f) => f.sha).sort()).toEqual([sha("end"), sha("start")].sort());
+  });
+
+  it("includes failed events, because a deploy that failed is still part of the history", async () => {
+    await put({ status: "failed", deployedAt: T0 });
+
+    expect((await repo.recentAll(T0, minutesAfterT0(60))).map((f) => f.status)).toEqual(["failed"]);
+  });
+
+  it("returns nothing when nothing is that recent", async () => {
+    await put({ deployedAt: minutesAfterT0(-60) });
+
+    expect(await repo.recentAll(T0, minutesAfterT0(60))).toEqual([]);
+  });
+
+  it("reads recent events through the deployedAt index, not by scanning the collection", async () => {
+    await put({});
+
+    const plan = await db.connection
+      .collection("deployments")
+      .find({ deployedAt: { $gte: T0 } })
+      .explain("queryPlanner");
+
+    expect(JSON.stringify(plan)).toContain("IXSCAN");
+    expect(JSON.stringify(plan)).not.toContain("COLLSCAN");
+  });
+
   it("reads through the compound index, not by scanning the collection", async () => {
     await put({});
     const events = db.connection.collection("deployments");

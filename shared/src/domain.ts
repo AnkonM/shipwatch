@@ -1,11 +1,13 @@
 import type { z } from "zod";
 import type {
   CellSchema,
+  ChangesResponseSchema,
   DeploymentEventSchema,
   DeploymentFactSchema,
   DeploymentStatusSchema,
   DiffSummarySchema,
   LevelSchema,
+  LookupResponseSchema,
   OverviewResponseSchema,
   PendingCommitSchema,
   ServiceDetailResponseSchema,
@@ -31,3 +33,5 @@ export type Cell = z.infer<typeof CellSchema>;
 export type OverviewResponse = z.infer<typeof OverviewResponseSchema>;
 export type ServiceDetailResponse = z.infer<typeof ServiceDetailResponseSchema>;
 export type TimelineResponse = z.infer<typeof TimelineResponseSchema>;
+export type LookupResponse = z.infer<typeof LookupResponseSchema>;
+export type ChangesResponse = z.infer<typeof ChangesResponseSchema>;

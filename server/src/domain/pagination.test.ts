@@ -120,5 +120,6 @@ describe("pageTimeline: input", () => {
 
   it.each([0, -1, 1.5, Number.NaN])("refuses a limit of %s", (limit) => {
     expect(() => pageTimeline(FIVE, null, limit)).toThrow(RangeError);
+    expect(() => pageTimeline(FIVE, null, limit)).toThrow(/positive integer/);
   });
 });
