@@ -24,7 +24,7 @@
     "test:unit": "vitest run --exclude \"**/*.int.test.ts\"",
     "test:int": "vitest run --passWithNoTests int.test",
     "test:coverage": "vitest run --coverage",
-    "mutate": "node scripts/not-yet.mjs mutate T1.7",
+    "mutate": "stryker run",
     "seed": "node scripts/not-yet.mjs seed T3.8",
     "key:create": "node scripts/not-yet.mjs key:create T2.4",
     "key:revoke": "node scripts/not-yet.mjs key:revoke T2.4",
@@ -32,6 +32,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
