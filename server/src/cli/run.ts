@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { systemClock } from "../clock.js";
 import { ConfigError, parseMongoUrl } from "../config.js";
@@ -20,6 +20,15 @@ export function isEntryPoint(moduleUrl: string): boolean {
 }
 
 /**
+ * Reads a `.env` file if there is one and says nothing if there is not. Node's own
+ * `--env-file-if-exists` prints ".env not found" on every launch, which looks like an error.
+ * Variables already set in the environment win, as with `--env-file`.
+ */
+export function loadEnvFileIfPresent(path = ".env"): void {
+  if (existsSync(path)) process.loadEnvFile(path);
+}
+
+/**
  * Connects using MONGO_URL alone, runs one command and sets the exit code. Messages shown are
  * only those meant for people (a bad setting, a bad argument); anything else is reported by its
  * type, because a driver message could contain connection details.
@@ -27,6 +36,7 @@ export function isEntryPoint(moduleUrl: string): boolean {
 export async function runCli(task: (deps: CliDeps) => Promise<void>): Promise<void> {
   let close: (() => Promise<unknown>) | undefined;
   try {
+    loadEnvFileIfPresent();
     const connection = createMongoConnection(parseMongoUrl(process.env));
     close = () => connection.close();
     // Failures surface through the awaited promise below; without a listener they would crash.
