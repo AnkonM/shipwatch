@@ -5,6 +5,8 @@ export class FakeApiKeyRepo implements ApiKeyRepo {
   readonly records: ApiKeyRecord[] = [];
   /** Scripts a failing `touch`, to prove it never fails a request. */
   touchError: Error | undefined;
+  /** How many times `touch` was called, to prove a write was skipped. */
+  touchCalls = 0;
 
   create(key: NewApiKey): Promise<{ id: string }> {
     const id = String(this.records.length + 1);
@@ -24,6 +26,7 @@ export class FakeApiKeyRepo implements ApiKeyRepo {
   }
 
   touch(id: string, at: Date): Promise<void> {
+    this.touchCalls += 1;
     if (this.touchError) return Promise.reject(this.touchError);
     const record = this.records.find((r) => r.id === id);
     if (record) record.lastUsedAt = at;

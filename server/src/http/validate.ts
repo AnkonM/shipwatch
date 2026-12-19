@@ -1,5 +1,5 @@
 import type { z, ZodError } from "zod";
-import { ValidationError, type ErrorDetail } from "./errors.js";
+import { ValidationError, type ErrorDetail } from "../errors.js";
 
 /**
  * One detail per problem, keyed by field path. An unknown field is reported under its own name

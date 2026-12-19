@@ -2,7 +2,7 @@ import { API_PREFIX } from "@shipwatch/shared";
 import express, { type Express } from "express";
 import { pinoHttp } from "pino-http";
 import type { Config } from "./config.js";
-import { NotFoundError } from "./http/errors.js";
+import { NotFoundError } from "./errors.js";
 import { errorHandler } from "./http/middleware/error.js";
 import { requireApiKey } from "./http/middleware/auth.js";
 import { requestId } from "./http/middleware/requestId.js";
@@ -34,9 +34,6 @@ export function createApp(deps: AppDeps): Express {
       customProps: (_req, res) => ({ reqId: (res.locals as { requestId: string }).requestId }),
     }),
   );
-  // docs/05: a body over 100 kB is answered with 413 (the error handler maps it).
-  app.use(express.json({ limit: "100kb" }));
-
   app.use(API_PREFIX, healthRouter(deps.deploymentsRepo));
   app.use(
     API_PREFIX,

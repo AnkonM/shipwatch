@@ -22,7 +22,9 @@ All request/response shapes below are defined once as zod schemas in `shared/src
 Indexes: `{ idempotencyKey: 1 }` **unique** · `{ service: 1, environment: 1, deployedAt: -1 }` · `{ deployedAt: -1 }`.
 
 ### `apikeys`
-`{ label, prefix (first 8 chars), keyHash (sha256 hex, unique), createdAt, lastUsedAt?, revokedAt? }`. Key format `sw_<43 chars base64url>`; shown once at creation. The prefix includes `sw_`, so it carries 5 random characters: enough to tell keys apart, not enough to be unique, so `npm run key:revoke -- --prefix <prefix>` refuses (and revokes nothing) if more than one active key matches. `lastUsedAt` is updated after the response is decided and never delays or fails a request. Every authentication failure (missing, malformed, unknown, revoked) is the same 401 with the same message.
+`{ label, prefix (first 8 chars), keyHash (sha256 hex, unique), createdAt, lastUsedAt?, revokedAt? }`. Key format `sw_<43 chars base64url>`; shown once at creation. The prefix includes `sw_`, so it carries 5 random characters: enough to tell keys apart, not enough to be unique, so `npm run key:revoke -- --prefix <prefix>` refuses (and revokes nothing) if more than one active key matches. `lastUsedAt` is updated after the response is decided and never delays or fails a request; it is skipped when the stored value is under 60 seconds old, so it is accurate to about a minute. Every authentication failure (missing, malformed, unknown, revoked) is the same 401 with the same message; the server logs one `warn` line per refusal with the request id and, for a value shaped like our keys, its 8-character prefix, never the key.
+
+CLI (`npm run key:create -- --label <label>`, `npm run key:revoke -- --prefix <prefix>`): needs only `MONGO_URL`. `key:create` prints the key once and stores only its hash. `key:revoke` revokes the one active key with that prefix and, if none or more than one match, says so and revokes nothing.
 
 ### `comparecache`
 `{ repo, base, head, status, aheadBy, behindBy, totalCommits, commits: [{sha, message(first line ≤200), author, date, url}] (≤250), fetchedAt }`. Unique index `{ repo, base, head }`. Only successful lookups are stored. `truncated = totalCommits > commits.length` (derived).
@@ -30,7 +32,7 @@ Indexes: `{ idempotencyKey: 1 }` **unique** · `{ service: 1, environment: 1, de
 Services and environments are **derived** from `deployments`; there is no registry collection (ADR-0002). Known race: two simultaneous first events for a new service with different repos — accepted, documented.
 
 ## Idempotency key
-Client-supplied `idempotencyKey`, else `sha256(service|environment|sha|deployedAt-ISO)` hex. Recommended CI value: `${GITHUB_RUN_ID}-${service}-${environment}` so retries of the same run dedupe, separate runs do not, and one run that deploys several services to the same environment stores every one of them (the key is unique across the whole collection).
+Client-supplied `idempotencyKey`, else `sha256(service|environment|sha|status|deployedAt-ISO)` hex. Status is part of the key, so a failed and a successful report for the same service, environment, sha and moment are two facts; the repo is not, because a service is pinned to one repo. Recommended CI value: `${GITHUB_RUN_ID}-${service}-${environment}` so retries of the same run dedupe, separate runs do not, and one run that deploys several services to the same environment stores every one of them (the key is unique across the whole collection).
 
 If a request has neither `idempotencyKey` nor `deployedAt`, the derived key uses the receive time, so a retried request is stored twice. `scripts/report-deploy.sh` therefore always sends `deployedAt`, fixed once per invocation, so its retries derive the same key. Outside GitHub Actions, pass your CI's run ID as `IDEMPOTENCY_KEY` to make re-runs of a job dedupe as well.
 
@@ -68,7 +70,7 @@ If a request has neither `idempotencyKey` nor `deployedAt`, the derived key uses
 Required: `service, repo, environment, sha, status`. `service` and `repo` are lowercased and `sha` is normalised to lowercase. `deployedAt` is ISO 8601 with `Z` or an offset and may not be >5 minutes in the future (checked by the server, which owns the clock). Unknown fields → 400.
 Responses: **201** `{ "id": "…", "duplicate": false }` · **200** `{ "id": "…", "duplicate": true }` (same idempotency key; stored record returned, nothing written).
 
-Order of checks: authentication (401), body size (413) and JSON syntax (400) first, then the body schema (400, one `details[]` entry per problem; an unknown field is reported under its own name, a problem with the whole body under `body`), then the 5-minute `deployedAt` limit (400, path `deployedAt`; exactly +5:00 is accepted), then the repository pin (409), then the insert. A service is pinned to the repository of its first event, **whatever that event's status**. Because the pin is checked before the duplicate lookup, a retry that names a different repository is a 409, not a duplicate. A reused `idempotencyKey` with a different payload is still a **duplicate** (200): the stored record wins and the new payload is ignored. When the key is derived, the time is hashed as its parsed instant, so `…00Z`, `…00.000Z` and `+01:00` spellings of one moment are the same deployment. Ingest never calls GitHub.
+Order of checks: authentication (401), body size (413) and JSON syntax (400) first, then the body schema (400, one `details[]` entry per problem; an unknown field is reported under its own name, a problem with the whole body under `body`), then the 5-minute `deployedAt` limit (400, path `deployedAt`; exactly +5:00 is accepted), then the repository pin (409), then the insert. A service is pinned to the repository of its first event, **whatever that event's status**. Because the pin is checked before the duplicate lookup, a retry that names a different repository is a 409, not a duplicate. A reused `idempotencyKey` with a different payload is still a **duplicate** (200): the stored record wins and the new payload is ignored. When the key is derived, the time is hashed as its parsed instant, so `…00Z`, `…00.000Z` and `+01:00` spellings of one moment are the same report. Ingest never calls GitHub.
 
 ## Read endpoints (no auth in v1, ADR-0004)
 
@@ -139,4 +141,4 @@ Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
 `GET /badge/:service/:environment.svg` — small SVG showing the live version.
 
 ## Security notes
-Body limit 100 kB · rate limit per IP · helmet defaults · `x-api-key` redacted in logs · ingest uses `.strict()` schemas · no stack traces in responses.
+Body limit 100 kB (read only after the key is checked) · `x-api-key` redacted in logs · ingest uses `.strict()` schemas · no stack traces in responses. Rate limiting per IP and helmet headers are **not wired yet**; they arrive in T5.1.

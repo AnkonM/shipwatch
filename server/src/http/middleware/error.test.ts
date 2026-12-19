@@ -6,7 +6,7 @@ import { z } from "zod";
 import { errorOf } from "../../../test/contract.js";
 import { buildTestApp } from "../../../test/app.js";
 import { createLogger } from "../../logger.js";
-import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../errors.js";
+import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../../errors.js";
 import { errorHandler } from "./error.js";
 import { requestId } from "./requestId.js";
 

@@ -63,6 +63,38 @@ beforeEach(async () => {
   key = (await issueApiKey(apiKeyRepo, clock, "ci")).key;
 });
 
+/** The touch is not awaited by the request, so poll briefly for it to land. */
+async function lastUsedAt(): Promise<Date | undefined> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const doc = await db.connection.collection("apikeys").findOne({});
+    if (doc?.lastUsedAt) return doc.lastUsedAt as Date;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return undefined;
+}
+
+describe("POST /deployments: last use of a key", () => {
+  it("records it at most once a minute", async () => {
+    const start = clock.now();
+    try {
+      await post(anEvent({ idempotencyKey: "use-1" }));
+      expect(await lastUsedAt()).toEqual(start);
+
+      clock.set(new Date(start.getTime() + 30_000));
+      await post(anEvent({ idempotencyKey: "use-2" }));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(await lastUsedAt()).toEqual(start);
+
+      clock.set(new Date(start.getTime() + 61_000));
+      await post(anEvent({ idempotencyKey: "use-3" }));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(await lastUsedAt()).toEqual(clock.now());
+    } finally {
+      clock.set(start);
+    }
+  });
+});
+
 describe("POST /deployments: authentication", () => {
   it("answers 401 for a missing key and stores nothing", async () => {
     const res = await post(anEvent(), null);
@@ -323,6 +355,16 @@ describe("POST /deployments: idempotency", () => {
     expect(await stored()).toHaveLength(1);
   });
 
+  it("stores a failed and a successful report for the same moment as two rows", async () => {
+    const same = { idempotencyKey: undefined, deployedAt: "2026-12-01T10:00:00Z" };
+
+    const failed = await post(anEvent({ ...same, status: "failed" }));
+    const success = await post(anEvent({ ...same, status: "success" }));
+
+    expect([failed.status, success.status]).toEqual([201, 201]);
+    expect(await stored()).toHaveLength(2);
+  });
+
   it("stores exactly one row when 20 identical posts arrive at once", async () => {
     const responses = await Promise.all(Array.from({ length: 20 }, () => post(anEvent())));
 
@@ -331,6 +373,33 @@ describe("POST /deployments: idempotency", () => {
     expect(bodies.filter((b) => !b.duplicate)).toHaveLength(1);
     expect(new Set(bodies.map((b) => b.id)).size).toBe(1);
     expect(await stored()).toHaveLength(1);
+  });
+
+  it("never answers 5xx when many identical events arrive at once with no idempotency key", async () => {
+    // The key is derived from the event, so the loser of each race must still get the winner's id.
+    const spellings = [
+      "2026-12-01T10:00:00Z",
+      "2026-12-01T10:00:00.000Z",
+      "2026-12-01T11:00:00+01:00",
+    ];
+    for (const round of ["a", "b", "c", "d", "e"]) {
+      const posts = Array.from({ length: 60 }, (_, i) =>
+        post(
+          anEvent({
+            idempotencyKey: undefined,
+            sha: sha(round),
+            deployedAt: spellings[i % spellings.length],
+          }),
+        ),
+      );
+
+      const responses = await Promise.all(posts);
+
+      expect(responses.filter((r) => r.status >= 500)).toHaveLength(0);
+      expect(responses.filter((r) => r.status === 201)).toHaveLength(1);
+      expect(responses.filter((r) => r.status === 200)).toHaveLength(59);
+    }
+    expect(await stored()).toHaveLength(5);
   });
 
   it("stores every service when one CI run deploys several to the same environment", async () => {
@@ -361,6 +430,20 @@ describe("POST /deployments: repository pinning", () => {
     expect(res.status).toBe(409);
     expect(errorOf(res).code).toBe("CONFLICT");
     expect(await stored()).toHaveLength(1);
+  });
+
+  // Known limitation, accepted for v1 (docs/03 and ADR-0002): two first events for a new service
+  // that name different repos can both be stored. Either answer is fine; a crash is not.
+  it("answers 201 or 409, never an error, when two first events name different repos at once", async () => {
+    const responses = await Promise.all([
+      post(anEvent({ service: "race", repo: "acme/first", idempotencyKey: "r1" })),
+      post(anEvent({ service: "race", repo: "acme/second", idempotencyKey: "r2" })),
+    ]);
+
+    const statuses = responses.map((r) => r.status).sort();
+    expect(statuses.every((s) => s === 201 || s === 409)).toBe(true);
+    expect(statuses).toContain(201);
+    expect((await stored()).length).toBe(statuses.filter((s) => s === 201).length);
   });
 
   it("lets a different service use a different repo", async () => {

@@ -25,7 +25,13 @@ function setup(repo = new FakeApiKeyRepo()) {
     res.json({ ok: true });
   });
   app.use(errorHandler(logger));
-  return { app, repo, clock, logText: () => lines.join("") };
+  return {
+    app,
+    repo,
+    clock,
+    logText: () => lines.join(""),
+    logEntries: () => lines.map((line) => JSON.parse(line) as Record<string, unknown>),
+  };
 }
 
 async function issued(repo: FakeApiKeyRepo) {
@@ -116,6 +122,60 @@ describe("requireApiKey", () => {
     expect(repo.records[0]?.lastUsedAt).toEqual(clock.now());
   });
 
+  describe("recording the last use", () => {
+    const secondsBefore = (clock: FixedClock, seconds: number) =>
+      new Date(clock.now().getTime() - seconds * 1000);
+    const use = async (app: ReturnType<typeof setup>["app"], key: string) => {
+      await request(app).get("/protected").set("x-api-key", key);
+      await new Promise((resolve) => setImmediate(resolve));
+    };
+
+    it("writes it for a key that has never been used", async () => {
+      const { app, repo } = setup();
+      const key = await issued(repo);
+
+      await use(app, key);
+
+      expect(repo.touchCalls).toBe(1);
+    });
+
+    it("skips the write when the stored value is under 60 seconds old", async () => {
+      const { app, repo, clock } = setup();
+      const key = await issued(repo);
+      const recent = secondsBefore(clock, 59);
+      if (repo.records[0]) repo.records[0].lastUsedAt = recent;
+
+      await use(app, key);
+
+      expect(repo.touchCalls).toBe(0);
+      expect(repo.records[0]?.lastUsedAt).toEqual(recent);
+    });
+
+    it("writes it again once the stored value is 60 seconds old", async () => {
+      const { app, repo, clock } = setup();
+      const key = await issued(repo);
+      if (repo.records[0]) repo.records[0].lastUsedAt = secondsBefore(clock, 60);
+
+      await use(app, key);
+
+      expect(repo.touchCalls).toBe(1);
+      expect(repo.records[0]?.lastUsedAt).toEqual(clock.now());
+    });
+
+    it("writes only once for a burst of requests, then again after the minute passes", async () => {
+      const { app, repo, clock } = setup();
+      const key = await issued(repo);
+
+      await use(app, key);
+      await use(app, key);
+      await use(app, key);
+      clock.set(new Date(clock.now().getTime() + 61_000));
+      await use(app, key);
+
+      expect(repo.touchCalls).toBe(2);
+    });
+  });
+
   it("still answers when recording the last use fails, and logs it without the key", async () => {
     const { app, repo, logText } = setup();
     const key = await issued(repo);
@@ -152,5 +212,63 @@ describe("requireApiKey", () => {
 
     expect(logText()).not.toContain(good);
     expect(logText()).not.toContain(bad);
+  });
+
+  describe("when it refuses a request", () => {
+    const WARN = 40;
+    const refusals = (entries: Record<string, unknown>[]) =>
+      entries.filter((entry) => entry.level === WARN);
+
+    it("writes one warning with the request id and the key prefix, never the key", async () => {
+      const { app, logEntries, logText } = setup();
+      const bad = `sw_${"Z".repeat(43)}`;
+
+      const res = await request(app).get("/protected").set("x-api-key", bad);
+
+      const [entry, ...rest] = refusals(logEntries());
+      expect(rest).toHaveLength(0);
+      expect(entry).toMatchObject({ reqId: res.headers["x-request-id"], keyPrefix: "sw_ZZZZZ" });
+      expect(logText()).not.toContain(bad);
+    });
+
+    it("names the prefix of a revoked key, so an operator can tell which one is still in use", async () => {
+      const { app, repo, logEntries } = setup();
+      const key = await issued(repo);
+      await repo.revoke(repo.records[0]?.id ?? "", T0);
+
+      await request(app).get("/protected").set("x-api-key", key);
+
+      expect(refusals(logEntries())[0]).toMatchObject({ keyPrefix: key.slice(0, 8) });
+    });
+
+    it("writes a warning without a prefix when there is no key", async () => {
+      const { app, logEntries } = setup();
+
+      await request(app).get("/protected");
+
+      const [entry] = refusals(logEntries());
+      expect(entry).toBeDefined();
+      expect(entry).not.toHaveProperty("keyPrefix");
+    });
+
+    it("echoes nothing of a value that is not shaped like one of our keys", async () => {
+      const { app, logEntries, logText } = setup();
+      const pasted = "hunter2-some-other-service-token";
+
+      await request(app).get("/protected").set("x-api-key", pasted);
+
+      expect(refusals(logEntries())).toHaveLength(1);
+      expect(logText()).not.toContain("hunter2");
+      expect(logText()).not.toContain(pasted.slice(0, 8));
+    });
+
+    it("writes no warning for an accepted key", async () => {
+      const { app, repo, logEntries } = setup();
+      const key = await issued(repo);
+
+      await request(app).get("/protected").set("x-api-key", key);
+
+      expect(refusals(logEntries())).toHaveLength(0);
+    });
   });
 });

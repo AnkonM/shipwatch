@@ -62,7 +62,7 @@ sequenceDiagram
   participant S as IngestService
   participant R as DeploymentsRepo
   CI->>H: POST /deployments (key, body)
-  H->>H: rate limit, auth (hash+timingSafeEqual), zod parse
+  H->>H: auth (hash+timingSafeEqual), read body (≤100 kB), zod parse
   H->>S: record(event)
   S->>R: find service pinned repo
   S->>R: insert (unique idempotencyKey)
@@ -70,6 +70,7 @@ sequenceDiagram
   S-->>H: result
   H-->>CI: 201 created | 200 duplicate | 4xx error
 ```
+The key is checked before the body is read, so a caller without one gets 401 for any body. Rate limiting and helmet headers are not wired yet; they arrive in T5.1. A service is pinned to the repository of its first event. With no registry collection, two simultaneous *first* events for a new service that name different repos can both be stored; this is accepted for v1 (ADR-0002, docs/03 "Known race").
 **Overview**
 ```mermaid
 sequenceDiagram

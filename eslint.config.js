@@ -98,5 +98,22 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // AGENTS.md rule 1 (http -> services -> domain): a service may not reach back up into http/.
+    files: ["server/src/services/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/http/**", "**/cli/**"],
+              message: "services/ may not import from http/ or cli/ (they sit above it).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 );

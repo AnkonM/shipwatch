@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, Response } from "express";
 import { ZodError } from "zod";
 import type { Logger } from "../../logger.js";
-import { AppError, type ErrorCode, type ErrorDetail } from "../errors.js";
+import { AppError, type ErrorCode, type ErrorDetail } from "../../errors.js";
 import { issuesToDetails } from "../validate.js";
 
 interface Mapped {

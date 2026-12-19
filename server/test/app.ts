@@ -4,6 +4,7 @@ import { FakeDeploymentsRepo } from "./fakes/deploymentsRepo.js";
 import { FixedClock } from "./fakes/clock.js";
 import { createApp, type AppDeps } from "../src/app.js";
 import { createLogger } from "../src/logger.js";
+import { issueApiKey } from "../src/services/apiKeys.js";
 
 /** The app wired with fakes and a logger that writes to memory, so tests can read the log. */
 export function buildTestApp(overrides: Partial<AppDeps> = {}) {
@@ -24,6 +25,8 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     deps,
     deploymentsRepo,
     apiKeyRepo,
+    /** Issues a working ingest key and returns it. */
+    issueKey: async () => (await issueApiKey(apiKeyRepo, deps.clock, "test")).key,
     /** Every log line written so far, parsed. */
     logEntries: () => lines.map((line) => JSON.parse(line) as Record<string, unknown>),
     /** The raw log text, for "this string appears nowhere" checks. */
