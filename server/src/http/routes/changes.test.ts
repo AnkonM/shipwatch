@@ -1,9 +1,8 @@
 import { ChangesResponseSchema } from "@shipwatch/shared";
-import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { buildTestApp } from "../../../test/app.js";
 import { T0, aCompare, aDeployment, minutesAfterT0, sha } from "../../../test/builders.js";
-import { errorOf, expectContract } from "../../../test/contract.js";
+import { contractAgent, errorOf, expectContract } from "../../../test/contract.js";
 import { GitHubUnavailableError } from "../../services/ports.js";
 
 const URL = "/api/v1/changes";
@@ -31,7 +30,7 @@ describe("GET /changes", () => {
   it("lists the likely suspects before a time, with no key, in the documented shape", async () => {
     const t = await withDeploys();
 
-    const res = await request(t.app).get(URL).query({ at: AT });
+    const res = await contractAgent(t.app).get(URL).query({ at: AT });
 
     expect(res.status).toBe(200);
     const body = expectContract(ChangesResponseSchema, res.body);
@@ -47,7 +46,7 @@ describe("GET /changes", () => {
   it("takes a time written with an offset, and echoes it as UTC", async () => {
     const t = await withDeploys();
 
-    const res = await request(t.app).get(URL).query({ at: "2026-12-18T10:00:00+01:00" });
+    const res = await contractAgent(t.app).get(URL).query({ at: "2026-12-18T10:00:00+01:00" });
 
     expect(expectContract(ChangesResponseSchema, res.body).at).toBe("2026-12-18T09:00:00.000Z");
   });
@@ -58,7 +57,7 @@ describe("GET /changes", () => {
       aDeployment({ environment: "staging", sha: sha("stg"), deployedAt: minutesAfterT0(-5) }),
     );
 
-    const res = await request(t.app)
+    const res = await contractAgent(t.app)
       .get(URL)
       .query({ at: AT, environment: "staging", windowMinutes: 10, service: "api" });
 
@@ -71,20 +70,20 @@ describe("GET /changes", () => {
     const t = await withDeploys();
     t.github.failEverything(new GitHubUnavailableError());
 
-    const res = await request(t.app).get(URL).query({ at: AT });
+    const res = await contractAgent(t.app).get(URL).query({ at: AT });
 
     expect(res.status).toBe(200);
     expect(expectContract(ChangesResponseSchema, res.body).suspects[0]?.commitCount).toBeNull();
   });
 
   it.each([1, 1440])("accepts a window of %i minutes", async (windowMinutes) => {
-    const res = await request(buildTestApp().app).get(URL).query({ at: AT, windowMinutes });
+    const res = await contractAgent(buildTestApp().app).get(URL).query({ at: AT, windowMinutes });
 
     expect(res.status).toBe(200);
   });
 
   it("answers 400 on `at` for a time in the future", async () => {
-    const res = await request(buildTestApp().app)
+    const res = await contractAgent(buildTestApp().app)
       .get(URL)
       .query({ at: minutesAfterT0(1).toISOString() });
 
@@ -111,7 +110,7 @@ describe("GET /changes", () => {
     { name: "a service that cannot exist", query: `at=${AT}&service=-bad`, path: "service" },
     { name: "a query field nobody defined", query: `at=${AT}&colour=red`, path: "colour" },
   ])("answers 400 for $name", async ({ query, path }) => {
-    const res = await request(buildTestApp().app).get(`${URL}?${query}`);
+    const res = await contractAgent(buildTestApp().app).get(`${URL}?${query}`);
 
     expect(res.status).toBe(400);
     expect(errorOf(res).details?.map((d) => d.path)).toContain(path);

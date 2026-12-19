@@ -1,9 +1,8 @@
 import { OverviewResponseSchema } from "@shipwatch/shared";
-import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { buildTestApp } from "../../../test/app.js";
 import { aCompare, aDeployment, daysAfterT0, sha } from "../../../test/builders.js";
-import { errorOf, expectContract } from "../../../test/contract.js";
+import { contractAgent, errorOf, expectContract } from "../../../test/contract.js";
 import { GitHubUnavailableError } from "../../services/ports.js";
 
 const URL = "/api/v1/overview";
@@ -23,7 +22,7 @@ async function twoEnvironments() {
 
 describe("GET /overview", () => {
   it("needs no API key and answers an empty system with no services", async () => {
-    const res = await request(buildTestApp().app).get(URL);
+    const res = await contractAgent(buildTestApp().app).get(URL);
 
     expect(res.status).toBe(200);
     const body = expectContract(OverviewResponseSchema, res.body);
@@ -35,7 +34,7 @@ describe("GET /overview", () => {
     const t = await twoEnvironments();
     t.github.whenCompare("acme/shop-api", STAGING, DEV, aCompare({ aheadBy: 4 }));
 
-    const res = await request(t.app).get(URL);
+    const res = await contractAgent(t.app).get(URL);
 
     expect(res.status).toBe(200);
     const body = expectContract(OverviewResponseSchema, res.body);
@@ -50,7 +49,7 @@ describe("GET /overview", () => {
     const t = await twoEnvironments();
     t.github.failEverything(new GitHubUnavailableError());
 
-    const res = await request(t.app).get(URL);
+    const res = await contractAgent(t.app).get(URL);
 
     expect(res.status).toBe(200);
     const body = expectContract(OverviewResponseSchema, res.body);
@@ -64,7 +63,7 @@ describe("GET /overview", () => {
     t.compareCache.putError = new Error("mongo down");
     t.github.whenCompare("acme/shop-api", STAGING, DEV, aCompare({ aheadBy: 1 }));
 
-    const res = await request(t.app).get(URL);
+    const res = await contractAgent(t.app).get(URL);
 
     expect(res.status).toBe(200);
     expect(
@@ -76,7 +75,7 @@ describe("GET /overview", () => {
     const t = await twoEnvironments();
     t.github.whenCompare("acme/shop-api", STAGING, DEV, new Error("a bug nobody planned for"));
 
-    const res = await request(t.app).get(URL);
+    const res = await contractAgent(t.app).get(URL);
 
     expect(res.status).toBe(200);
     const entry = t.logEntries().find((e) => e.level === 50);
@@ -88,7 +87,7 @@ describe("GET /overview", () => {
     const t = buildTestApp();
     t.deploymentsRepo.listServices = () => Promise.reject(new Error("mongo down"));
 
-    const res = await request(t.app).get(URL);
+    const res = await contractAgent(t.app).get(URL);
 
     expect(res.status).toBe(500);
     expect(errorOf(res).code).toBe("INTERNAL");

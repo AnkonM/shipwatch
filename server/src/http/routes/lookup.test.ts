@@ -1,9 +1,8 @@
 import { LookupResponseSchema } from "@shipwatch/shared";
-import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { buildTestApp } from "../../../test/app.js";
 import { aCompare, aDeployment, daysAfterT0, sha } from "../../../test/builders.js";
-import { errorOf, expectContract } from "../../../test/contract.js";
+import { contractAgent, errorOf, expectContract } from "../../../test/contract.js";
 import {
   GitHubNotFoundError,
   GitHubUnavailableError,
@@ -38,7 +37,7 @@ describe("GET /lookup", () => {
   it("answers 'is my PR live?' in the documented shape, with no key", async () => {
     const t = await withDev();
 
-    const res = await request(t.app).get(URL).query({ service: "api", pr: 123 });
+    const res = await contractAgent(t.app).get(URL).query({ service: "api", pr: 123 });
 
     expect(res.status).toBe(200);
     const body = expectContract(LookupResponseSchema, res.body);
@@ -51,7 +50,7 @@ describe("GET /lookup", () => {
     const t = await withDev();
     t.github.whenResolve(REPO, "abcdef1", TARGET);
 
-    const res = await request(t.app).get(URL).query({ service: "API", sha: "abcdef1" });
+    const res = await contractAgent(t.app).get(URL).query({ service: "API", sha: "abcdef1" });
 
     expect(res.status).toBe(200);
     expect(expectContract(LookupResponseSchema, res.body).target.sha).toBe(TARGET);
@@ -67,7 +66,7 @@ describe("GET /lookup", () => {
       mergeCommitSha: null,
     });
 
-    const res = await request(t.app).get(URL).query({ service: "api", pr: 5 });
+    const res = await contractAgent(t.app).get(URL).query({ service: "api", pr: 5 });
 
     expect(res.status).toBe(200);
     expect(expectContract(LookupResponseSchema, res.body)).toMatchObject({
@@ -80,7 +79,7 @@ describe("GET /lookup", () => {
     const t = await withDev();
     t.github.whenCompare(REPO, TARGET, DEV, new GitHubUnavailableError());
 
-    const res = await request(t.app).get(URL).query({ service: "api", pr: 123 });
+    const res = await contractAgent(t.app).get(URL).query({ service: "api", pr: 123 });
 
     expect(res.status).toBe(200);
     expect(expectContract(LookupResponseSchema, res.body).environments[0]).toMatchObject({
@@ -98,7 +97,7 @@ describe("GET /lookup", () => {
     t.github.whenPullRequest(REPO, 999, new GitHubNotFoundError());
     t.github.whenResolve(REPO, "abcdef9", new GitHubNotFoundError());
 
-    const res = await request(t.app).get(URL).query(query);
+    const res = await contractAgent(t.app).get(URL).query(query);
 
     expect(res.status).toBe(404);
     expect(errorOf(res).code).toBe("NOT_FOUND");
@@ -108,7 +107,7 @@ describe("GET /lookup", () => {
     const t = await withDev();
     t.github.failEverything(new GitHubUnavailableError());
 
-    const res = await request(t.app).get(URL).query({ service: "api", pr: 123 });
+    const res = await contractAgent(t.app).get(URL).query({ service: "api", pr: 123 });
 
     expect(res.status).toBe(502);
     expect(errorOf(res).code).toBe("UPSTREAM_ERROR");
@@ -129,7 +128,7 @@ describe("GET /lookup", () => {
   ])("answers 400 for $name", async ({ query, path }) => {
     const t = await withDev();
 
-    const res = await request(t.app).get(`${URL}?${query}`);
+    const res = await contractAgent(t.app).get(`${URL}?${query}`);
 
     expect(res.status).toBe(400);
     expect(errorOf(res).details?.map((d) => d.path)).toContain(path);

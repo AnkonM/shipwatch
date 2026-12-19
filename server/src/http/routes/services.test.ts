@@ -1,9 +1,8 @@
 import { ServiceDetailResponseSchema, TimelineResponseSchema } from "@shipwatch/shared";
-import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { buildTestApp } from "../../../test/app.js";
 import { aCompare, aDeployment, daysAfterT0, sha } from "../../../test/builders.js";
-import { errorOf, expectContract } from "../../../test/contract.js";
+import { contractAgent, errorOf, expectContract } from "../../../test/contract.js";
 import { encodeCursor } from "../cursor.js";
 import { GitHubUnavailableError } from "../../services/ports.js";
 
@@ -31,7 +30,7 @@ describe("GET /services/:name", () => {
     );
     t.github.whenCompare("acme/shop-api", STAGING, DEV, aCompare({ aheadBy: 1 }));
 
-    const res = await request(t.app).get("/api/v1/services/api");
+    const res = await contractAgent(t.app).get("/api/v1/services/api");
 
     expect(res.status).toBe(200);
     const body = expectContract(ServiceDetailResponseSchema, res.body);
@@ -40,20 +39,20 @@ describe("GET /services/:name", () => {
   });
 
   it("finds a service whatever case the name is written in", async () => {
-    const res = await request((await withService()).app).get("/api/v1/services/API");
+    const res = await contractAgent((await withService()).app).get("/api/v1/services/API");
 
     expect(res.status).toBe(200);
   });
 
   it("answers 404 in the standard shape for a service nobody ever reported", async () => {
-    const res = await request(buildTestApp().app).get("/api/v1/services/ghost");
+    const res = await contractAgent(buildTestApp().app).get("/api/v1/services/ghost");
 
     expect(res.status).toBe(404);
     expect(errorOf(res).code).toBe("NOT_FOUND");
   });
 
   it("answers 400 for a name that cannot be a service", async () => {
-    const res = await request(buildTestApp().app).get("/api/v1/services/-bad");
+    const res = await contractAgent(buildTestApp().app).get("/api/v1/services/-bad");
 
     expect(res.status).toBe(400);
     expect(errorOf(res).details?.map((d) => d.path)).toEqual(["name"]);
@@ -66,7 +65,7 @@ describe("GET /services/:name", () => {
     );
     t.github.failEverything(new GitHubUnavailableError());
 
-    const res = await request(t.app).get("/api/v1/services/api");
+    const res = await contractAgent(t.app).get("/api/v1/services/api");
 
     expect(res.status).toBe(200);
     expect(expectContract(ServiceDetailResponseSchema, res.body).promotions[0]?.diff.state).toBe(
@@ -81,7 +80,7 @@ describe("GET /services/:name/timeline", () => {
   it("lists 50 entries by default, newest first, with a cursor for the rest", async () => {
     const t = await withService(60);
 
-    const res = await request(t.app).get(URL);
+    const res = await contractAgent(t.app).get(URL);
 
     expect(res.status).toBe(200);
     const body = expectContract(TimelineResponseSchema, res.body);
@@ -94,7 +93,7 @@ describe("GET /services/:name/timeline", () => {
   it("returns only as many entries as the limit asks for, and a cursor for the rest", async () => {
     const t = await withService(5);
 
-    const res = await request(t.app).get(URL).query({ limit: 2 });
+    const res = await contractAgent(t.app).get(URL).query({ limit: 2 });
 
     const body = expectContract(TimelineResponseSchema, res.body);
     expect(body.entries).toHaveLength(2);
@@ -106,7 +105,7 @@ describe("GET /services/:name/timeline", () => {
     const seen: string[] = [];
     let before: string | null = null;
     for (let guard = 0; guard < 10; guard++) {
-      const res = await request(t.app)
+      const res = await contractAgent(t.app)
         .get(URL)
         .query({ limit: 3, ...(before && { before }) });
       const body = expectContract(TimelineResponseSchema, res.body);
@@ -125,7 +124,7 @@ describe("GET /services/:name/timeline", () => {
       aDeployment({ environment: "prod", sha: sha("p"), deployedAt: daysAfterT0(-1) }),
     );
 
-    const res = await request(t.app).get(URL).query({ environment: "prod" });
+    const res = await contractAgent(t.app).get(URL).query({ environment: "prod" });
 
     const body = expectContract(TimelineResponseSchema, res.body);
     expect(body.entries.map((e) => e.environment)).toEqual(["prod"]);
@@ -135,7 +134,7 @@ describe("GET /services/:name/timeline", () => {
     const t = await withService(2);
     const before = encodeCursor({ deployedAt: daysAfterT0(-30), id: "000000" });
 
-    const res = await request(t.app).get(URL).query({ before });
+    const res = await contractAgent(t.app).get(URL).query({ before });
 
     expect(expectContract(TimelineResponseSchema, res.body)).toEqual({
       entries: [],
@@ -144,7 +143,7 @@ describe("GET /services/:name/timeline", () => {
   });
 
   it("answers 404 for an unknown service", async () => {
-    const res = await request(buildTestApp().app).get("/api/v1/services/ghost/timeline");
+    const res = await contractAgent(buildTestApp().app).get("/api/v1/services/ghost/timeline");
 
     expect(res.status).toBe(404);
   });
@@ -158,7 +157,7 @@ describe("GET /services/:name/timeline", () => {
   ])("answers 400 for $name", async ({ query, path }) => {
     const t = await withService();
 
-    const res = await request(t.app).get(`${URL}?${query}`);
+    const res = await contractAgent(t.app).get(`${URL}?${query}`);
 
     expect(res.status).toBe(400);
     expect(errorOf(res).details?.map((d) => d.path)).toContain(path);
@@ -167,14 +166,14 @@ describe("GET /services/:name/timeline", () => {
   it("answers 400 on `before` for a cursor we did not make", async () => {
     const t = await withService();
 
-    const res = await request(t.app).get(`${URL}?before=garbage`);
+    const res = await contractAgent(t.app).get(`${URL}?before=garbage`);
 
     expect(res.status).toBe(400);
     expect(errorOf(res).details).toEqual([{ path: "before", message: "is not a valid cursor" }]);
   });
 
   it("accepts a limit of 200", async () => {
-    const res = await request((await withService()).app).get(`${URL}?limit=200`);
+    const res = await contractAgent((await withService()).app).get(`${URL}?limit=200`);
 
     expect(res.status).toBe(200);
   });
