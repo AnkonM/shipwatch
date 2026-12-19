@@ -69,6 +69,13 @@ describe("ServicePage", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Timeline" })).toBeVisible();
   });
 
+  it("has the lookup bar with this service preselected", async () => {
+    getServiceDetail.mockResolvedValue(aDetail({ name: "web" }));
+    renderPage("web");
+
+    expect(await screen.findByLabelText("Service")).toHaveValue("web");
+  });
+
   it("shows the server's message with Retry when the service is not found", async () => {
     getServiceDetail.mockRejectedValue(new ApiError(404, "NOT_FOUND", "Service not found"));
     renderPage("ghost");

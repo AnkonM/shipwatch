@@ -1,6 +1,7 @@
 import { useParams } from "react-router";
 import { useServiceDetail } from "../api/queries.js";
 import { EnvCell } from "../components/EnvCell.js";
+import { LookupBar } from "../components/LookupBar.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PendingChanges } from "../components/PendingChanges.js";
 import { QueryView } from "../components/QueryView.js";
@@ -26,6 +27,7 @@ export function ServicePage() {
             <p>
               <a href={`https://github.com/${detail.repo}`}>{detail.repo}</a>
             </p>
+            <LookupBar services={[name]} initialService={name} />
             <h2>Live now</h2>
             <div className="cell-row">
               {detail.cells.map((cell) => (

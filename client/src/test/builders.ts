@@ -1,6 +1,7 @@
 import type {
   Cell,
   DiffSummary,
+  Lookup,
   Overview,
   OverviewService,
   PendingCommit,
@@ -108,6 +109,20 @@ export function anEntry(overrides: Partial<TimelineEntry> = {}): TimelineEntry {
     kind: "deploy",
     deployedAt: "2026-12-18T09:00:00.000Z",
     deployedBy: "ankon",
+    ...overrides,
+  };
+}
+
+export function aLookup(overrides: Partial<Lookup> = {}): Lookup {
+  return {
+    service: "api",
+    target: { sha: "abc1234def", shortSha: "abc1234", prNumber: 123, title: "Fix retry loop" },
+    state: "ok",
+    environments: [
+      { environment: "dev", deployedSha: "aaaaaaa1", contained: true },
+      { environment: "staging", deployedSha: "bbbbbbb2", contained: false },
+      { environment: "prod", deployedSha: null, contained: null, reason: "no_deploy" },
+    ],
     ...overrides,
   };
 }
