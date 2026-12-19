@@ -28,7 +28,7 @@ flowchart TB
 Rules: arrows only point downward; `domain` imports nothing outside itself (and `shared` types); services depend on **ports** (interfaces) and receive implementations via `createApp(deps)`. This makes every service testable with in-memory fakes, and integration tests swap only the GitHub gateway.
 
 ## Dependency injection
-`createApp({ deploymentsRepo, apiKeyRepo, compareCache, github, clock, config })` returns an Express app. `main.ts` wires real implementations; tests wire fakes. `Clock` is `{ now(): Date }` — tests use a fixed clock.
+`createApp({ deploymentsRepo, apiKeyRepo, compareCache, github, clock, config, logger })` returns an Express app. `main.ts` wires real implementations; tests wire fakes. `Clock` is `{ now(): Date }` — tests use a fixed clock.
 
 ## Ports (`services/ports.ts`)
 ```ts
@@ -152,4 +152,4 @@ Validation rules: `MONGO_URL` must start with `mongodb://` or `mongodb+srv://`; 
 5. Request IDs in logs and `x-request-id` response header.
 
 ## Observability
-Structured JSON logs; `/api/v1/health` (process up) and `/api/v1/ready` (Mongo ping). No metrics endpoint in v1 (listed as next step).
+Structured JSON logs (pino); every request line carries a flat `reqId`, also returned as `x-request-id` (a caller's id is accepted only if it is 1–128 characters of `A-Za-z0-9._-`, otherwise a UUID is generated). `x-api-key`, `authorization` and cookie headers are redacted. At boot the server starts listening even if Mongo is down and retries the connection every 5 s, building indexes once connected; meanwhile `/api/v1/health` (process up) stays 200 and `/api/v1/ready` (Mongo ping) answers 503. A write during an outage fails at once instead of waiting (no command buffering). No metrics endpoint in v1 (listed as next step).

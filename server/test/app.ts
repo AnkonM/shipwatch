@@ -1,0 +1,28 @@
+import { aConfig, T0 } from "./builders.js";
+import { FakeDeploymentsRepo } from "./fakes/deploymentsRepo.js";
+import { FixedClock } from "./fakes/clock.js";
+import { createApp, type AppDeps } from "../src/app.js";
+import { createLogger } from "../src/logger.js";
+
+/** The app wired with fakes and a logger that writes to memory, so tests can read the log. */
+export function buildTestApp(overrides: Partial<AppDeps> = {}) {
+  const lines: string[] = [];
+  const logger = createLogger("info", { write: (line: string) => void lines.push(line) });
+  const deploymentsRepo = new FakeDeploymentsRepo();
+  const deps: AppDeps = {
+    deploymentsRepo,
+    clock: new FixedClock(T0),
+    config: aConfig(),
+    logger,
+    ...overrides,
+  };
+  return {
+    app: createApp(deps),
+    deps,
+    deploymentsRepo,
+    /** Every log line written so far, parsed. */
+    logEntries: () => lines.map((line) => JSON.parse(line) as Record<string, unknown>),
+    /** The raw log text, for "this string appears nowhere" checks. */
+    logText: () => lines.join(""),
+  };
+}

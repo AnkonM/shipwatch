@@ -1,4 +1,5 @@
 import type { DeploymentFact } from "@shipwatch/shared";
+import { parseConfig, type Config } from "../src/config.js";
 import type { CompareResult, RawCommit } from "../src/domain/types.js";
 
 /** Fixed reference instant for tests; time is always injected, never read from the clock. */
@@ -48,4 +49,9 @@ export function aCompare(overrides: Partial<CompareResult> = {}): CompareResult 
     commits,
     ...overrides,
   };
+}
+
+/** A valid configuration with the documented defaults; override env entries to vary it. */
+export function aConfig(env: Record<string, string> = {}): Config {
+  return parseConfig({ MONGO_URL: "mongodb://localhost:27017/shipwatch_test", ...env });
 }
