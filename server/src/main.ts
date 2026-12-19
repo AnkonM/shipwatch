@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
 import { systemClock } from "./clock.js";
 import { ConfigError, parseConfig, type Config } from "./config.js";
@@ -57,6 +58,9 @@ const app = createApp({
   clock: systemClock,
   config,
   logger,
+  // server/src and server/dist are both two levels below the repo (and /app in the image), so one
+  // relative path finds client/dist whether this runs from source or from the build.
+  clientDir: fileURLToPath(new URL("../../client/dist", import.meta.url)),
 });
 const server = app.listen(config.port, () => {
   logger.info(`shipwatch listening on port ${config.port}`);

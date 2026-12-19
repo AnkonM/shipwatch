@@ -3,6 +3,7 @@ import express, { type Express } from "express";
 import { pinoHttp } from "pino-http";
 import type { Config } from "./config.js";
 import { NotFoundError } from "./errors.js";
+import { staticClient } from "./http/staticClient.js";
 import { errorHandler } from "./http/middleware/error.js";
 import { requireApiKey } from "./http/middleware/auth.js";
 import { requestId } from "./http/middleware/requestId.js";
@@ -40,6 +41,8 @@ export interface AppDeps {
   logger: Logger;
   /** For tests: replaces the real 8-second timer of the overview. */
   overviewDeadline?: MakeDeadline;
+  /** Folder with the built client. Unset or without an index.html (dev), nothing is served. */
+  clientDir?: string;
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -93,6 +96,10 @@ export function createApp(deps: AppDeps): Express {
   app.use(API_PREFIX, () => {
     throw new NotFoundError("Route not found");
   });
+
+  // After the API so a real route always wins; the client's own routes fall through to index.html.
+  const client = deps.clientDir ? staticClient(deps.clientDir) : null;
+  if (client) app.use(client);
 
   app.use(errorHandler(deps.logger));
   return app;
