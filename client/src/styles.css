@@ -262,3 +262,93 @@ code {
 .env-cell p {
   margin: 0 0 0.25rem;
 }
+
+h2 {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.cell-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.cell-card,
+.promotion {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+
+.promotion {
+  margin-bottom: 0.75rem;
+}
+
+.commit-list,
+.timeline {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.commit-list li,
+.timeline li {
+  margin-bottom: 0.35rem;
+}
+
+.timeline-rollback .timeline-kind {
+  font-weight: 700;
+}
+
+.lookup {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.lookup h2 {
+  margin-top: 0;
+}
+
+.lookup-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.lookup-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.field-error {
+  color: var(--stale);
+  margin: 0.5rem 0 0;
+}
+
+.lookup-result {
+  margin-top: 0.75rem;
+}
+
+.suspects {
+  padding-left: 1.5rem;
+}
+
+.suspects li {
+  margin-bottom: 0.75rem;
+}
+
+.suspects p {
+  margin: 0;
+}

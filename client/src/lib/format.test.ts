@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { datetimeLocalToIso, levelPresentation, relativeTime, shortSha } from "./format.js";
+import {
+  datetimeLocalToIso,
+  kindPresentation,
+  levelPresentation,
+  relativeTime,
+  shortSha,
+} from "./format.js";
 
 const NOW = new Date("2026-12-18T12:00:00.000Z");
 
@@ -66,5 +72,24 @@ describe("datetimeLocalToIso", () => {
 
   it.each(["", "not a date", "2026-13-45T99:99"])("returns null for %j", (value) => {
     expect(datetimeLocalToIso(value)).toBeNull();
+  });
+});
+
+describe("kindPresentation", () => {
+  it.each([
+    ["deploy", "Deploy"],
+    ["redeploy", "Redeploy"],
+    ["rollback", "Rollback"],
+    ["failed", "Failed"],
+  ] as const)("labels %s as %s", (kind, label) => {
+    expect(kindPresentation(kind).label).toBe(label);
+  });
+
+  it("gives every kind its own icon, so a rollback is never marked by colour alone", () => {
+    const icons = (["deploy", "redeploy", "rollback", "failed"] as const).map(
+      (k) => kindPresentation(k).icon,
+    );
+
+    expect(new Set(icons).size).toBe(4);
   });
 });

@@ -1,4 +1,4 @@
-import type { Level } from "../api/types.js";
+import type { Level, TimelineKind } from "../api/types.js";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -44,4 +44,18 @@ export function datetimeLocalToIso(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** Rollback and failed carry both words and a symbol, so they stand out without colour. */
+export function kindPresentation(kind: TimelineKind): { label: string; icon: string } {
+  switch (kind) {
+    case "deploy":
+      return { label: "Deploy", icon: "↑" };
+    case "redeploy":
+      return { label: "Redeploy", icon: "↻" };
+    case "rollback":
+      return { label: "Rollback", icon: "↩" };
+    case "failed":
+      return { label: "Failed", icon: "✕" };
+  }
 }

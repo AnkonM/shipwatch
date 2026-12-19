@@ -1,5 +1,6 @@
 import { EmptyState } from "../components/EmptyState.js";
 import { EnvGrid } from "../components/EnvGrid.js";
+import { LookupBar } from "../components/LookupBar.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { QueryView } from "../components/QueryView.js";
 import { RefreshButton } from "../components/RefreshButton.js";
@@ -21,7 +22,10 @@ export function OverviewPage() {
             </EmptyState>
           ) : (
             // Ages are measured from when the server built the response, so they match the data.
-            <EnvGrid overview={overview} now={new Date(overview.generatedAt)} />
+            <>
+              <LookupBar services={overview.services.map((s) => s.name)} />
+              <EnvGrid overview={overview} now={new Date(overview.generatedAt)} />
+            </>
           )
         }
       </QueryView>

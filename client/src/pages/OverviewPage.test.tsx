@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as endpoints from "../api/endpoints.js";
 import { ApiError } from "../api/client.js";
-import { anOverview } from "../test/builders.js";
+import { aService, anOverview } from "../test/builders.js";
 import { renderWithProviders } from "../test/render.js";
 import { OverviewPage } from "./OverviewPage.js";
 
@@ -35,6 +35,27 @@ describe("OverviewPage", () => {
 
     expect(await screen.findByRole("table")).toBeVisible();
     expect(screen.getByRole("link", { name: "api" })).toBeVisible();
+  });
+
+  it("puts the lookup bar above the grid, with every service to choose from", async () => {
+    getOverview.mockResolvedValue(
+      anOverview({ services: [aService({ name: "api" }), aService({ name: "web" })] }),
+    );
+    renderWithProviders(<OverviewPage />);
+
+    const bar = await screen.findByRole("region", { name: "Is my change live?" });
+    const table = screen.getByRole("table");
+
+    expect(bar.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("option", { name: "web" })).toBeVisible();
+  });
+
+  it("has no lookup bar when there are no services", async () => {
+    getOverview.mockResolvedValue(anOverview({ services: [] }));
+    renderWithProviders(<OverviewPage />);
+    await screen.findByText("No services yet");
+
+    expect(screen.queryByRole("region", { name: "Is my change live?" })).toBeNull();
   });
 
   it("shows an empty state when there are no services", async () => {
