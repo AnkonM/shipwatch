@@ -9,14 +9,15 @@ const PR_REFERENCE = /\(#(\d+)\)|^Merge pull request #(\d+)/g;
 // Longer digit runs are not PR numbers (and would lose integer precision).
 const MAX_PR_DIGITS = 9;
 
-function firstLine(message: string): string {
+/** The trimmed first line: both the title and the PR numbers come from it, so they always agree. */
+function subjectLine(message: string): string {
   const end = message.indexOf("\n");
-  return end === -1 ? message : message.slice(0, end);
+  return (end === -1 ? message : message.slice(0, end)).trim();
 }
 
 export function extractPrNumbers(message: string): number[] {
   const found = new Set<number>();
-  for (const match of firstLine(message).matchAll(PR_REFERENCE)) {
+  for (const match of subjectLine(message).matchAll(PR_REFERENCE)) {
     // Exactly one of the two groups matched; join() turns the other (undefined) into "".
     const digits = match.slice(1).join("");
     const value = Number(digits);
@@ -26,7 +27,7 @@ export function extractPrNumbers(message: string): number[] {
 }
 
 export function toPendingCommit(raw: RawCommit): PendingCommit {
-  const line = firstLine(raw.message).trim();
+  const line = subjectLine(raw.message);
   // Count and cut by code point, so an emoji is one character and is never split in half.
   const chars = Array.from(line);
   const title =

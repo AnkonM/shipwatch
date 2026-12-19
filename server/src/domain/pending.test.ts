@@ -157,6 +157,21 @@ describe("extractPrNumbers edge cases", () => {
   });
 });
 
+describe("extractPrNumbers reads the same line as the title", () => {
+  it("reads a merge-commit subject that has leading whitespace", () => {
+    // The title is the trimmed first line, so the PR number must come from that same line.
+    expect(extractPrNumbers("  Merge pull request #45 from a/b")).toEqual([45]);
+  });
+
+  it("gives a padded merge commit the PR number its title shows", () => {
+    const pending = toPendingCommit(
+      aCommit({ message: "\tMerge pull request #45 from a/b\n\nbody" }),
+    );
+    expect(pending.title).toBe("Merge pull request #45 from a/b");
+    expect(pending.prNumbers).toEqual([45]);
+  });
+});
+
 describe("toPendingCommit edge cases", () => {
   it("measures the title length after trimming whitespace", () => {
     // Protects: padding around a 120-character title must not trigger truncation.
