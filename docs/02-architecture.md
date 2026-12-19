@@ -48,6 +48,7 @@ interface GitHubGateway {
   compare(repo: string, base: string, head: string): Promise<CompareResult>; // full 40-char SHAs only
   getPullRequest(repo: string, n: number): Promise<{ number: number; title: string; state: "open" | "closed"; merged: boolean; mergeCommitSha: string | null; headSha: string }>; // headSha: the only SHA an unmerged PR has
   resolveSha(repo: string, ref: string): Promise<string>; // short (7+) or full → full
+  listCommits(repo: string, limit: number): Promise<RawCommit[]>; // newest first, 1–100; only the seed uses it
 }
 // Typed errors, all extending GitHubError and defined in services/ports.ts next to the port (so
 // services never import the adapter): GitHubNotFoundError (404, and 422, which GitHub uses for an unknown commit; any call),
@@ -111,7 +112,8 @@ server/src/
   repositories/      deployments, apiKeys, compareCache (+ in-memory fakes in test/)
   gateways/          github.ts (Octokit adapter; its typed errors live in services/ports.ts)
   http/              routes/*.ts, middleware/{auth,error,requestId,rateLimit}.ts
-  cli/               keyCreate.ts, keyList.ts, keyRevoke.ts
+  seed/              plan.ts (pure), run.ts, args.ts: the demo-data story and its runner
+  cli/               keyCreate.ts, keyList.ts, keyRevoke.ts, seed.ts
 server/test/         integration/, fixtures/github/, builders.ts, fakes/
 client/src/
   api/               typed fetch client (parses with shared schemas)

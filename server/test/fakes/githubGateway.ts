@@ -1,4 +1,4 @@
-import type { CompareResult } from "../../src/domain/types.js";
+import type { CompareResult, RawCommit } from "../../src/domain/types.js";
 import type { GitHubGateway, PullRequestInfo } from "../../src/services/ports.js";
 
 const key = (...parts: string[]) => parts.join("|");
@@ -12,10 +12,12 @@ export class FakeGitHub implements GitHubGateway {
     compare: [] as { repo: string; base: string; head: string }[],
     getPullRequest: [] as { repo: string; number: number }[],
     resolveSha: [] as { repo: string; ref: string }[],
+    listCommits: [] as { repo: string; limit: number }[],
   };
   private readonly compares = new Map<string, CompareResult | Error | Promise<CompareResult>>();
   private readonly pulls = new Map<string, PullRequestInfo | Error>();
   private readonly shas = new Map<string, string | Error>();
+  private readonly lists = new Map<string, RawCommit[] | Error>();
   private failure: Error | undefined;
 
   /** `answer` may be a promise the test settles later (or never), to model a slow GitHub. */
@@ -39,6 +41,12 @@ export class FakeGitHub implements GitHubGateway {
     return this;
   }
 
+  /** The newest-first commits `listCommits` returns for a repo, whatever the limit. */
+  whenListCommits(repo: string, answer: RawCommit[] | Error): this {
+    this.lists.set(repo, answer);
+    return this;
+  }
+
   /** Every call fails with this error, whatever was scripted (a GitHub outage). */
   failEverything(error: Error): this {
     this.failure = error;
@@ -58,6 +66,15 @@ export class FakeGitHub implements GitHubGateway {
   resolveSha(repo: string, ref: string): Promise<string> {
     this.calls.resolveSha.push({ repo, ref });
     return this.answer(this.shas.get(key(repo, ref)), `resolve ${repo} ${ref}`);
+  }
+
+  listCommits(repo: string, limit: number): Promise<RawCommit[]> {
+    this.calls.listCommits.push({ repo, limit });
+    const scripted = this.lists.get(repo);
+    return this.answer(
+      scripted instanceof Array ? scripted.slice(0, limit) : scripted,
+      `list ${repo}`,
+    );
   }
 
   private answer<T>(scripted: T | Error | Promise<T> | undefined, what: string): Promise<T> {

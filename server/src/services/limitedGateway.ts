@@ -34,5 +34,6 @@ export function limitGateway(gateway: GitHubGateway, max: number): GitHubGateway
     compare: (repo, base, head) => run(() => gateway.compare(repo, base, head)),
     getPullRequest: (repo, number) => run(() => gateway.getPullRequest(repo, number)),
     resolveSha: (repo, ref) => run(() => gateway.resolveSha(repo, ref)),
+    listCommits: (repo, limit) => run(() => gateway.listCommits(repo, limit)),
   };
 }

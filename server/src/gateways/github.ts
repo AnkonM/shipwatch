@@ -70,6 +70,22 @@ function firstLine(message: string): string {
   return (message.split("\n")[0] ?? "").slice(0, MAX_MESSAGE_LENGTH);
 }
 
+interface GitHubCommit {
+  sha: string;
+  html_url: string;
+  commit: { message: string; author?: { name?: string; date?: string } | null };
+}
+
+function toRawCommit(c: GitHubCommit): RawCommit {
+  return {
+    sha: c.sha,
+    message: firstLine(c.commit.message),
+    author: c.commit.author?.name ?? "unknown",
+    date: c.commit.author?.date ?? "",
+    url: c.html_url,
+  };
+}
+
 function splitRepo(repo: string): { owner: string; repo: string } {
   const [owner = "", name = ""] = repo.split("/");
   return { owner, repo: name };
@@ -78,7 +94,11 @@ function splitRepo(repo: string): { owner: string; repo: string } {
 export function createGitHubGateway(options: GitHubGatewayOptions = {}): GitHubGateway {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const timeoutSignal = options.timeoutSignal ?? ((ms: number) => AbortSignal.timeout(ms));
+  const quiet = () => undefined;
   const octokit = new Octokit({
+    // Octokit prints its own "GET ... - 404" line on a failed request. Failures go to our logger
+    // as structured warnings, so the plain console lines would only be noise between them.
+    log: { debug: quiet, info: quiet, warn: quiet, error: quiet },
     ...(options.token ? { auth: options.token } : {}),
     ...(options.fetch ? { request: { fetch: options.fetch } } : {}),
   });
@@ -125,13 +145,7 @@ export function createGitHubGateway(options: GitHubGatewayOptions = {}): GitHubG
         aheadBy: data.ahead_by,
         behindBy: data.behind_by,
         totalCommits: data.total_commits,
-        commits: data.commits.map((c): RawCommit => ({
-          sha: c.sha,
-          message: firstLine(c.commit.message),
-          author: c.commit.author?.name ?? "unknown",
-          date: c.commit.author?.date ?? "",
-          url: c.html_url,
-        })),
+        commits: data.commits.map(toRawCommit),
       };
     },
 
@@ -147,6 +161,16 @@ export function createGitHubGateway(options: GitHubGatewayOptions = {}): GitHubG
         mergeCommitSha: data.merge_commit_sha,
         headSha: data.head.sha,
       };
+    },
+
+    async listCommits(repo, limit) {
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new Error("listCommits needs a limit of 1 to 100");
+      }
+      const data = await call("listCommits", (request) =>
+        octokit.rest.repos.listCommits({ ...splitRepo(repo), per_page: limit, request }),
+      );
+      return data.map(toRawCommit);
     },
 
     async resolveSha(repo, ref) {

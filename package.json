@@ -25,7 +25,7 @@
     "test:int": "vitest run --passWithNoTests int.test",
     "test:coverage": "vitest run --coverage",
     "mutate": "stryker run",
-    "seed": "node scripts/not-yet.mjs seed T3.8",
+    "seed": "tsx server/src/cli/seed.ts",
     "key:create": "tsx server/src/cli/keyCreate.ts",
     "key:list": "tsx server/src/cli/keyList.ts",
     "key:revoke": "tsx server/src/cli/keyRevoke.ts",

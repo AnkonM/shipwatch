@@ -365,3 +365,55 @@ describe("logging a failure", () => {
     expect(lines).toEqual([]);
   });
 });
+
+describe("listCommits", () => {
+  it("asks for the newest commits, as many as the limit", async () => {
+    const { gateway, requests } = setup([fixture("commits-list")]);
+
+    await gateway.listCommits(REPO, 30);
+
+    const url = new URL(requests[0]?.url ?? "");
+    expect(url.pathname).toBe("/repos/AnkonM/shipwatch/commits");
+    expect(url.searchParams.get("per_page")).toBe("30");
+  });
+
+  it("maps each commit like a compare does, newest first", async () => {
+    const { gateway } = setup([fixture("commits-list")]);
+    const body = fixture("commits-list").body as { sha: string }[];
+
+    const commits = await gateway.listCommits(REPO, 30);
+
+    expect(commits).toHaveLength(30);
+    expect(commits.map((c) => c.sha)).toEqual(body.map((c) => c.sha));
+    expect(commits[0]).toMatchObject({
+      sha: body[0]?.sha,
+      message: "Merge pull request #78 from AnkonM/feat/m3-github-gateway-cache",
+      author: "Ankon Mukherjee",
+    });
+    expect(commits.every((c) => !c.message.includes("\n"))).toBe(true);
+  });
+
+  it.each([0, -1, 101, 1.5, Number.NaN])(
+    "refuses a limit of %s, before any request",
+    async (limit) => {
+      const { gateway, requests } = setup([fixture("commits-list")]);
+
+      await expect(gateway.listCommits(REPO, limit)).rejects.toThrow(/1 to 100/);
+      expect(requests).toHaveLength(0);
+    },
+  );
+
+  it("maps a missing repository to GitHubNotFoundError", async () => {
+    const { gateway } = setup([fixture("error-404")]);
+
+    await expect(gateway.listCommits(REPO, 10)).rejects.toBeInstanceOf(GitHubNotFoundError);
+  });
+
+  it("retries a 5xx once, like every other call", async () => {
+    const { gateway, requests } = setup([fixture("error-500"), fixture("commits-list")]);
+
+    await gateway.listCommits(REPO, 30);
+
+    expect(requests).toHaveLength(2);
+  });
+});
