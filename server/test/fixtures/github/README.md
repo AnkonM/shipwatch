@@ -5,7 +5,8 @@ Responses for the GitHub adapter tests, so no test touches the network. Each fil
 
 **Captured from the real API** (public repo `AnkonM/shipwatch`, trimmed to the fields the adapter reads):
 `compare-ahead`, `compare-identical`, `compare-behind`, `compare-diverged`, `pull-merged`,
-`commit-resolve`, `error-404`, `error-422-unknown-sha`.
+`commit-resolve`, `commits-list` (the newest 30 commits of the repo, used by the seed), `error-404`,
+`error-422-unknown-sha`.
 
 **Synthetic:** `pull-open`, `error-403-ratelimit`, `error-500`. A 250-commit compare is built in code
 by `aCompareBody` in `server/test/githubFixtures.ts`, because this repo has fewer than 250 commits.

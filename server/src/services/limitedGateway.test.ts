@@ -38,6 +38,7 @@ function slowGateway() {
     },
     getPullRequest: () => Promise.reject(new Error("not used")),
     resolveSha: () => Promise.resolve("c".repeat(40)),
+    listCommits: () => Promise.resolve([]),
   };
   return { gateway, pending, started, inFlight: () => inFlight, peak: () => peak };
 }
@@ -168,6 +169,22 @@ describe("limitGateway", () => {
     slow.pending[0]?.resolve(aCompare());
     await compare;
     expect(await resolve).toBe("c".repeat(40));
+  });
+
+  it("passes commit listings through, and counts them against the limit too", async () => {
+    const slow = slowGateway();
+    const limited = limitGateway(slow.gateway, 1);
+
+    const compare = limited.compare("o/r", A, B);
+    let listed = false;
+    void limited.listCommits("o/r", 5).then(() => (listed = true));
+    await turn();
+
+    expect(listed).toBe(false);
+    slow.pending[0]?.resolve(aCompare());
+    await compare;
+    await turn();
+    expect(listed).toBe(true);
   });
 
   it("passes pull request lookups through", async () => {

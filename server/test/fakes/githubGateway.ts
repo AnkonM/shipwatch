@@ -1,4 +1,4 @@
-import type { CompareResult } from "../../src/domain/types.js";
+import type { CompareResult, RawCommit } from "../../src/domain/types.js";
 import type { GitHubGateway, PullRequestInfo } from "../../src/services/ports.js";
 
 const key = (...parts: string[]) => parts.join("|");
@@ -12,13 +12,21 @@ export class FakeGitHub implements GitHubGateway {
     compare: [] as { repo: string; base: string; head: string }[],
     getPullRequest: [] as { repo: string; number: number }[],
     resolveSha: [] as { repo: string; ref: string }[],
+    listCommits: [] as { repo: string; limit: number }[],
   };
-  private readonly compares = new Map<string, CompareResult | Error>();
+  private readonly compares = new Map<string, CompareResult | Error | Promise<CompareResult>>();
   private readonly pulls = new Map<string, PullRequestInfo | Error>();
   private readonly shas = new Map<string, string | Error>();
+  private readonly lists = new Map<string, RawCommit[] | Error>();
   private failure: Error | undefined;
 
-  whenCompare(repo: string, base: string, head: string, answer: CompareResult | Error): this {
+  /** `answer` may be a promise the test settles later (or never), to model a slow GitHub. */
+  whenCompare(
+    repo: string,
+    base: string,
+    head: string,
+    answer: CompareResult | Error | Promise<CompareResult>,
+  ): this {
     this.compares.set(key(repo, base, head), answer);
     return this;
   }
@@ -30,6 +38,12 @@ export class FakeGitHub implements GitHubGateway {
 
   whenResolve(repo: string, ref: string, answer: string | Error): this {
     this.shas.set(key(repo, ref), answer);
+    return this;
+  }
+
+  /** The newest-first commits `listCommits` returns for a repo, whatever the limit. */
+  whenListCommits(repo: string, answer: RawCommit[] | Error): this {
+    this.lists.set(repo, answer);
     return this;
   }
 
@@ -54,7 +68,16 @@ export class FakeGitHub implements GitHubGateway {
     return this.answer(this.shas.get(key(repo, ref)), `resolve ${repo} ${ref}`);
   }
 
-  private answer<T>(scripted: T | Error | undefined, what: string): Promise<T> {
+  listCommits(repo: string, limit: number): Promise<RawCommit[]> {
+    this.calls.listCommits.push({ repo, limit });
+    const scripted = this.lists.get(repo);
+    return this.answer(
+      scripted instanceof Array ? scripted.slice(0, limit) : scripted,
+      `list ${repo}`,
+    );
+  }
+
+  private answer<T>(scripted: T | Error | Promise<T> | undefined, what: string): Promise<T> {
     const result = this.failure ?? scripted;
     if (result === undefined) return Promise.reject(new Error(`FakeGitHub: unscripted ${what}`));
     return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);

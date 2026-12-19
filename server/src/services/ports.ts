@@ -1,5 +1,5 @@
-import type { DeploymentStatus } from "@shipwatch/shared";
-import type { CompareResult } from "../domain/types.js";
+import type { DeploymentFact, DeploymentStatus } from "@shipwatch/shared";
+import type { CompareResult, RawCommit } from "../domain/types.js";
 
 // Interfaces services depend on; repositories and gateways implement them (docs/02 "Ports").
 // Methods are added only when a use-case needs them, so this grows with M3's read paths.
@@ -33,6 +33,14 @@ export interface DeploymentsRepo {
   insert(fact: NewDeployment): Promise<InsertResult>;
   /** The repo pinned by the service's first event, or null for a service never seen. */
   repoForService(service: string): Promise<string | null>;
+  /** Every service with the repo its first event named, by name. */
+  listServices(): Promise<{ name: string; repo: string }[]>;
+  /** Every environment name any event used. */
+  environments(): Promise<string[]>;
+  /** One service's events with `deployedAt` at or after `since`. Order is not promised. */
+  recentByService(service: string, since: Date): Promise<DeploymentFact[]>;
+  /** One service's latest successful event per environment, whatever its age (ADR-0006). */
+  latestSuccessByEnvironment(service: string): Promise<DeploymentFact[]>;
   /** Resolves when the database answers; rejects otherwise (readiness probe). */
   ping(): Promise<void>;
 }
@@ -99,6 +107,8 @@ export interface GitHubGateway {
   getPullRequest(repo: string, number: number): Promise<PullRequestInfo>;
   /** A short (7 to 40 characters) or full SHA in, the full SHA out. */
   resolveSha(repo: string, ref: string): Promise<string>;
+  /** The newest `limit` (1 to 100) commits of the default branch, newest first. Only the seed uses it. */
+  listCommits(repo: string, limit: number): Promise<RawCommit[]>;
 }
 
 /**

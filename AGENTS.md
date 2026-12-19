@@ -13,10 +13,10 @@ server/    Express API
   src/repositories/  Mongo access (Mongoose), behind interfaces
   src/gateways/      GitHub client, behind an interface
   src/http/          Routes, middleware, error mapping
-  src/cli/           key:create, key:list, key:revoke
+  src/cli/           key:create, key:list, key:revoke, seed
 client/    React + Vite UI (read-only)
 shared/    zod schemas = the API contract (types inferred from them)
-scripts/   seed, report-deploy.sh, smoke.sh, check-commits.sh
+scripts/   report-deploy.sh, smoke.sh, check-commits.sh
 docs/      Specs, ADRs, evidence log
 ```
 

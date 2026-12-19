@@ -9,6 +9,8 @@ import { issueApiKey } from "../../src/services/apiKeys.js";
 import { T0, aConfig, minutesAfterT0, sha } from "../builders.js";
 import { errorOf, expectContract } from "../contract.js";
 import { FixedClock } from "../fakes/clock.js";
+import { InMemoryCompareCache } from "../fakes/compareCache.js";
+import { FakeGitHub } from "../fakes/githubGateway.js";
 import { openTestDatabase, type TestDatabase } from "../mongo.js";
 
 const URL = "/api/v1/deployments";
@@ -50,7 +52,16 @@ beforeAll(async () => {
   const lines: string[] = [];
   logText = () => lines.join("");
   const logger = createLogger("info", { write: (line: string) => void lines.push(line) });
-  app = createApp({ deploymentsRepo, apiKeyRepo, clock, config: aConfig(), logger });
+  // Ingest never calls GitHub (AGENTS.md rule 3); a fake that throws on any call proves it.
+  app = createApp({
+    deploymentsRepo,
+    apiKeyRepo,
+    gateway: new FakeGitHub(),
+    compareCache: new InMemoryCompareCache(),
+    clock,
+    config: aConfig(),
+    logger,
+  });
 });
 
 afterAll(async () => {

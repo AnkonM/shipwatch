@@ -194,3 +194,120 @@ describe("a connection that has not reached Mongo", () => {
     }
   });
 });
+
+describe("MongoDeploymentsRepo: read queries", () => {
+  const key = (() => {
+    let n = 0;
+    return () => `read-${(n += 1)}`;
+  })();
+  const put = (overrides: Partial<NewDeployment>) =>
+    repo.insert(aNewDeployment({ idempotencyKey: key(), ...overrides }));
+
+  it("lists each service once, by name, with the repo of its first event", async () => {
+    await put({ service: "web", repo: "acme/web" });
+    await put({ service: "api", repo: "acme/shop-api" });
+    await put({ service: "api", repo: "acme/shop-api", environment: "prod" });
+
+    expect(await repo.listServices()).toEqual([
+      { name: "api", repo: "acme/shop-api" },
+      { name: "web", repo: "acme/web" },
+    ]);
+  });
+
+  it("lists nothing for an empty database", async () => {
+    expect(await repo.listServices()).toEqual([]);
+    expect(await repo.environments()).toEqual([]);
+  });
+
+  it("lists every environment name once", async () => {
+    await put({ environment: "dev" });
+    await put({ environment: "prod", service: "web" });
+    await put({ environment: "dev", service: "web" });
+
+    expect((await repo.environments()).sort()).toEqual(["dev", "prod"]);
+  });
+
+  it("returns a service's events from the given time on, and nothing from other services", async () => {
+    await put({ deployedAt: minutesAfterT0(-60) });
+    await put({ deployedAt: minutesAfterT0(0) });
+    await put({ deployedAt: minutesAfterT0(10) });
+    await put({ deployedAt: minutesAfterT0(10), service: "web", repo: "acme/web" });
+
+    const facts = await repo.recentByService("api", T0);
+
+    expect(facts.map((f) => f.deployedAt.getTime()).sort()).toEqual([
+      T0.getTime(),
+      minutesAfterT0(10).getTime(),
+    ]);
+  });
+
+  it("returns facts in the domain shape, with the id as a string and no extra fields", async () => {
+    const { id } = await put({ version: "v9", deployedBy: "ci" });
+
+    const [fact] = await repo.recentByService("api", minutesAfterT0(-1));
+
+    expect(fact).toEqual({
+      id,
+      environment: "staging",
+      sha: sha("a"),
+      status: "success",
+      deployedAt: T0,
+      version: "v9",
+      deployedBy: "ci",
+    });
+  });
+
+  it("leaves out version and deployedBy when the event had none", async () => {
+    await put({ version: undefined, deployedBy: undefined });
+
+    const [fact] = await repo.recentByService("api", minutesAfterT0(-1));
+
+    expect(fact).not.toHaveProperty("version");
+    expect(fact).not.toHaveProperty("deployedBy");
+  });
+
+  it("returns the latest success per environment, whatever its age, and ignores failures", async () => {
+    await put({ environment: "dev", sha: sha("1"), deployedAt: minutesAfterT0(-500_000) });
+    await put({ environment: "dev", sha: sha("2"), deployedAt: minutesAfterT0(-400_000) });
+    await put({ environment: "dev", sha: sha("3"), status: "failed", deployedAt: T0 });
+    await put({ environment: "prod", sha: sha("4"), deployedAt: minutesAfterT0(-1) });
+    await put({ environment: "dev", sha: sha("9"), service: "web", repo: "acme/web" });
+
+    const latest = await repo.latestSuccessByEnvironment("api");
+
+    expect(latest.map((f) => [f.environment, f.sha]).sort()).toEqual([
+      ["dev", sha("2")],
+      ["prod", sha("4")],
+    ]);
+  });
+
+  it("picks the later id when two successes share a time, like deriveTimeline does", async () => {
+    await put({ sha: sha("1"), deployedAt: T0 });
+    const second = await put({ sha: sha("2"), deployedAt: T0 });
+
+    const [latest] = await repo.latestSuccessByEnvironment("api");
+
+    expect(latest?.id).toBe(second.id);
+  });
+
+  it("reads through the compound index, not by scanning the collection", async () => {
+    await put({});
+    const events = db.connection.collection("deployments");
+
+    const recent = await events
+      .find({ service: "api", deployedAt: { $gte: T0 } })
+      .explain("queryPlanner");
+    const latest = await events
+      .aggregate([
+        { $match: { service: "api", status: "success" } },
+        { $sort: { environment: 1, deployedAt: -1, _id: -1 } },
+        { $group: { _id: "$environment", first: { $first: "$_id" } } },
+      ])
+      .explain("queryPlanner");
+
+    expect(JSON.stringify(recent)).toContain("IXSCAN");
+    expect(JSON.stringify(recent)).not.toContain("COLLSCAN");
+    expect(JSON.stringify(latest)).toContain("IXSCAN");
+    expect(JSON.stringify(latest)).not.toContain("COLLSCAN");
+  });
+});

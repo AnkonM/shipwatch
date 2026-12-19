@@ -35,10 +35,11 @@ Rules: arrows only point downward; `domain` imports nothing outside itself (and 
 interface DeploymentsRepo {
   insert(fact: NewDeployment): Promise<{ id: string; duplicate: boolean }>; // unique idempotencyKey
   repoForService(service: string): Promise<string | null>;
-  recentByService(service: string, sinceDays: number): Promise<DeploymentFact[]>;
+  recentByService(service: string, since: Date): Promise<DeploymentFact[]>; // deployedAt >= since
   latestSuccessByEnvironment(service: string): Promise<DeploymentFact[]>; // one per env, any age
   listServices(): Promise<{ name: string; repo: string }[]>;
-  recentAll(sinceDays: number): Promise<(DeploymentFact & { service: string })[]>;
+  environments(): Promise<string[]>; // every environment name any event used
+  recentAll(since: Date): Promise<(DeploymentFact & { service: string })[]>; // arrives with T3.6 (changes)
   ping(): Promise<void>;
 }
 interface ApiKeyRepo { create(key: NewApiKey): Promise<{ id: string }>; findActiveByHash(hash: string): Promise<ApiKeyRecord | null>; findActiveByPrefix(prefix: string): Promise<ApiKeyRecord[]>; touch(id: string, at: Date): Promise<void>; revoke(id: string, at: Date): Promise<void>; } // create/revoke/findActiveByPrefix serve the CLI
@@ -47,6 +48,7 @@ interface GitHubGateway {
   compare(repo: string, base: string, head: string): Promise<CompareResult>; // full 40-char SHAs only
   getPullRequest(repo: string, n: number): Promise<{ number: number; title: string; state: "open" | "closed"; merged: boolean; mergeCommitSha: string | null; headSha: string }>; // headSha: the only SHA an unmerged PR has
   resolveSha(repo: string, ref: string): Promise<string>; // short (7+) or full → full
+  listCommits(repo: string, limit: number): Promise<RawCommit[]>; // newest first, 1–100; only the seed uses it
 }
 // Typed errors, all extending GitHubError and defined in services/ports.ts next to the port (so
 // services never import the adapter): GitHubNotFoundError (404, and 422, which GitHub uses for an unknown commit; any call),
@@ -55,7 +57,7 @@ interface GitHubGateway {
 // too, so the gateway logs the HTTP status). They carry no cause, so no token can leak.
 // CompareResult: { status: "ahead"|"behind"|"identical"|"diverged"; aheadBy; behindBy; totalCommits; commits: RawCommit[] }
 ```
-Keep interfaces small; add a method only when a use-case needs it. Reads merge `latestSuccessByEnvironment` into the recent window (de-duplicated by `id`) before calling `deriveTimeline`, so an environment whose last deploy is older than the window still shows its live version instead of "never deployed".
+Keep interfaces small; add a method only when a use-case needs it. Reads merge `latestSuccessByEnvironment` into the recent window (de-duplicated by `id`) before calling `deriveTimeline`, so an environment whose last deploy is older than the window still shows its live version instead of "never deployed". The window is 90 days, a constant (ADR-0006). Environment columns are the configured `ENV_ORDER` names in order, then any other environment seen in the data, alphabetically, so a configured environment with no deploys yet still shows as a column.
 
 ## Key flows
 **Ingest**
@@ -110,7 +112,8 @@ server/src/
   repositories/      deployments, apiKeys, compareCache (+ in-memory fakes in test/)
   gateways/          github.ts (Octokit adapter; its typed errors live in services/ports.ts)
   http/              routes/*.ts, middleware/{auth,error,requestId,rateLimit}.ts
-  cli/               keyCreate.ts, keyList.ts, keyRevoke.ts
+  seed/              plan.ts (pure), run.ts, args.ts: the demo-data story and its runner
+  cli/               keyCreate.ts, keyList.ts, keyRevoke.ts, seed.ts
 server/test/         integration/, fixtures/github/, builders.ts, fakes/
 client/src/
   api/               typed fetch client (parses with shared schemas)
@@ -153,7 +156,7 @@ Validation rules: `MONGO_URL` must start with `mongodb://` or `mongodb+srv://`; 
 1. Ingest depends only on Mongo.
 2. Compare results are cached by `(repo, baseSha, headSha)` forever (commits are immutable); errors are never cached. Simultaneous requests for one pair share a single GitHub call, and a cache that cannot be read or written never fails a request.
 3. GitHub calls (compare, pull request and SHA lookups together): ≤4 concurrent; 5 s timeout for each attempt; a 5xx or network failure gets one retry, a timeout gets none. The gateway and the compare service only raise typed errors. The read services turn them into `diff.state = "unavailable"` (overview, detail), `commitCount: null` (changes) or `contained: null` (lookup); lookup by PR is the one place that answers 502. A compare GitHub cannot find (for example a force-pushed SHA) is treated the same way. Not-found results are not cached, so such a pair asks GitHub again on every render (known limitation).
-4. Every read path returns partial data over failing entirely.
+4. Every read path returns partial data over failing entirely when **GitHub** fails. A MongoDB failure is different: there is nothing to show, so the read answers 500 `INTERNAL` in the standard shape. The overview and the service page each have one overall time budget of 8 seconds (`READ_BUDGET_MS`); a pair whose compare has not finished by then is shown as `unavailable` and the rest of the response is returned.
 5. Request IDs in logs and `x-request-id` response header.
 
 ## Observability

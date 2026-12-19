@@ -1,11 +1,13 @@
 import { createApp } from "./app.js";
 import { systemClock } from "./clock.js";
 import { ConfigError, parseConfig, type Config } from "./config.js";
+import { createGitHubGateway } from "./gateways/github.js";
 import { createLogger } from "./logger.js";
 import { MongoApiKeyRepo } from "./repositories/apiKeys.js";
 import { MongoCompareCache } from "./repositories/compareCache.js";
 import { MongoDeploymentsRepo } from "./repositories/deployments.js";
 import { connectWhenAvailable, createMongoConnection } from "./repositories/mongo.js";
+import { limitGateway } from "./services/limitedGateway.js";
 
 function loadConfig(): Config {
   try {
@@ -45,7 +47,17 @@ connectWhenAvailable({
   .then(() => logger.info("mongo connected, indexes ready"))
   .catch((err: unknown) => logger.fatal({ err }, "mongo connection loop failed"));
 
-const app = createApp({ deploymentsRepo, apiKeyRepo, clock: systemClock, config, logger });
+// ADR-0005: at most 4 GitHub calls at once across the whole app, whichever endpoint makes them.
+const gateway = limitGateway(createGitHubGateway({ token: config.githubToken, logger }), 4);
+const app = createApp({
+  deploymentsRepo,
+  apiKeyRepo,
+  gateway,
+  compareCache,
+  clock: systemClock,
+  config,
+  logger,
+});
 const server = app.listen(config.port, () => {
   logger.info(`shipwatch listening on port ${config.port}`);
 });

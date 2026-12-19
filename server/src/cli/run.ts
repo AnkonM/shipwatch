@@ -1,9 +1,11 @@
 import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import type { Connection } from "mongoose";
 import { systemClock } from "../clock.js";
 import { ConfigError, parseMongoUrl } from "../config.js";
 import { MongoApiKeyRepo } from "../repositories/apiKeys.js";
 import { createMongoConnection } from "../repositories/mongo.js";
+import { SeedError } from "../seed/plan.js";
 import { ApiKeyError } from "../services/apiKeys.js";
 import type { ApiKeyRepo, Clock } from "../services/ports.js";
 
@@ -33,7 +35,7 @@ export function loadEnvFileIfPresent(path = ".env"): void {
  * only those meant for people (a bad setting, a bad argument); anything else is reported by its
  * type, because a driver message could contain connection details.
  */
-export async function runCli(task: (deps: CliDeps) => Promise<void>): Promise<void> {
+export async function runMongoCli(task: (connection: Connection) => Promise<void>): Promise<void> {
   let close: (() => Promise<unknown>) | undefined;
   try {
     loadEnvFileIfPresent();
@@ -42,11 +44,10 @@ export async function runCli(task: (deps: CliDeps) => Promise<void>): Promise<vo
     // Failures surface through the awaited promise below; without a listener they would crash.
     connection.on("error", () => undefined);
     await connection.asPromise();
-    const repo = new MongoApiKeyRepo(connection);
-    await repo.createIndexes();
-    await task({ repo, clock: systemClock, out: process.stdout });
+    await task(connection);
   } catch (err) {
-    const known = err instanceof ApiKeyError || err instanceof ConfigError;
+    const known =
+      err instanceof ApiKeyError || err instanceof ConfigError || err instanceof SeedError;
     const name = err instanceof Error ? err.name : "unknown error";
     process.stderr.write(
       known
@@ -57,4 +58,13 @@ export async function runCli(task: (deps: CliDeps) => Promise<void>): Promise<vo
   } finally {
     await close?.();
   }
+}
+
+/** The key commands: the same, with the API key repository ready. */
+export async function runCli(task: (deps: CliDeps) => Promise<void>): Promise<void> {
+  await runMongoCli(async (connection) => {
+    const repo = new MongoApiKeyRepo(connection);
+    await repo.createIndexes();
+    await task({ repo, clock: systemClock, out: process.stdout });
+  });
 }

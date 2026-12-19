@@ -100,6 +100,7 @@ Order of checks: authentication (401), body size (413) and JSON syntax (400) fir
   }]
 }
 ```
+- `environments` is the configured `ENV_ORDER` names in order (even before anything is deployed there), then any other environment seen in the data, alphabetically. The overview has one 8-second budget: a promotion whose compare has not finished by then is `unavailable`, and everything else is still returned.
 - `cells` contains **every** environment in `environments`; `live` is `null` if never deployed. `age.level` is `ok|warn|stale` for non-final environments and `none` for the final one (and when `live` is null).
 - `lastAttempt` = most recent *failed* deploy newer than the live one (or any failed deploy if none is live), else `null`: `{ "status": "failed", "at": "…", "sha": "…" }`.
 - `diff.state` ∈ `in_sync | ahead | target_ahead | diverged | unknown | unavailable`.
@@ -110,10 +111,10 @@ Order of checks: authentication (401), body size (413) and JSON syntax (400) fir
 
 ### `GET /services/:name`
 Same `name, repo, cells`, plus for each promotion `commits: PendingCommit[]` (oldest → newest, **max 50**; always present, empty unless `state = ahead`). When more are pending, these are the **oldest 50**, the ones that would ship first (GitHub's compare also returns the oldest commits first). The UI then says "Showing the oldest 50 of N pending commits", with N = `aheadBy`:
-`{ "sha", "shortSha", "title", "author", "date", "url", "prNumbers": [123] }`. 404 if the service has no events.
+`{ "sha", "shortSha", "title", "author", "date", "url", "prNumbers": [123] }`. 404 if the service has no events. Like the overview it has an 8-second budget: a pair whose compare has not finished then is `unavailable` with no commits.
 
 ### `GET /services/:name/timeline?environment=&limit=50&before=<cursor>`
-`{ "entries": [{ "id", "environment", "sha", "shortSha", "version", "status", "kind", "deployedAt", "deployedBy" }], "nextBefore": "<cursor>|null" }`, newest first: the exact reverse of `deriveTimeline`'s order, so `deployedAt` descending, then `id` descending. `kind` ∈ `deploy | redeploy | rollback | failed`. `limit` 1–200. The cursor is opaque to clients and encodes the last entry's `deployedAt` and `id`, so entries that share a timestamp are never skipped or repeated across pages; a malformed cursor → 400.
+`{ "entries": [{ "id", "environment", "sha", "shortSha", "version", "status", "kind", "deployedAt", "deployedBy" }], "nextBefore": "<cursor>|null" }`, newest first: the exact reverse of `deriveTimeline`'s order, so `deployedAt` descending, then `id` descending. `kind` ∈ `deploy | redeploy | rollback | failed`. `limit` 1–200. Entries come from the last 90 days plus each environment's latest success (ADR-0006), so older history is not listed. The cursor is opaque to clients and encodes the last entry's `deployedAt` and `id`, so entries that share a timestamp are never skipped or repeated across pages; a malformed cursor → 400.
 
 ### `GET /lookup?service=api&pr=123` or `&sha=<7–40 hex>`
 Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.

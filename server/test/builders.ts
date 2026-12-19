@@ -1,6 +1,7 @@
 import type { DeploymentFact } from "@shipwatch/shared";
 import { parseConfig, type Config } from "../src/config.js";
 import type { CompareResult, RawCommit } from "../src/domain/types.js";
+import type { NewDeployment } from "../src/services/ports.js";
 
 /** Fixed reference instant for tests; time is always injected, never read from the clock. */
 export const T0 = new Date("2026-12-18T09:00:00.000Z");
@@ -54,4 +55,28 @@ export function aCompare(overrides: Partial<CompareResult> = {}): CompareResult 
 /** A valid configuration with the documented defaults; override env entries to vary it. */
 export function aConfig(env: Record<string, string> = {}): Config {
   return parseConfig({ MONGO_URL: "mongodb://localhost:27017/shipwatch_test", ...env });
+}
+
+let deploymentCounter = 0;
+
+/** A stored deployment row with a unique idempotency key, so tests only state what matters. */
+export function aDeployment(overrides: Partial<NewDeployment> = {}): NewDeployment {
+  deploymentCounter += 1;
+  const deployedAt = overrides.deployedAt ?? T0;
+  return {
+    service: "api",
+    repo: "acme/shop-api",
+    environment: "staging",
+    sha: sha("a"),
+    status: "success",
+    deployedAt,
+    receivedAt: deployedAt,
+    idempotencyKey: `test-${deploymentCounter}`,
+    ...overrides,
+  };
+}
+
+/** `T0` shifted by whole days. */
+export function daysAfterT0(days: number): Date {
+  return new Date(T0.getTime() + days * 86_400_000);
 }
