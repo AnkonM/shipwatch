@@ -93,9 +93,14 @@
 | Auth: look up by hash, then `timingSafeEqual` on the hashes | accept, note | satisfies the AGENTS security rule; the database lookup itself is not constant-time, which is acceptable because only hashes are compared |
 
 **Open questions that changed the design:** pending your answers in Code0. If the defaults are taken, Q5, Q6, Q9, Q11 and Q12 change behaviour or docs (docs/02 config rules, docs/03 duplicate and derived-key wording, Mongoose buffering); Q2 changes the order only.
+**Task reviews (Code0 code, checked before commit):**
+| Task | Verdict | Checked how | Findings |
+|---|---|---|---|
+| T2.2 `feat(server): validate configuration at boot` | accepted | read the diff; lint, typecheck, 29 config tests and 251 overall green; ran `main.ts` with a bad config (prints variable names only, exit 1); confirmed `tsx --env-file-if-exists` reads a file and tolerates a missing one | (1) process: Code0 staged its own `.code0/tasks/…md` plan pointer, contrary to its own note; unstaged, and `.code0/` added to the local git exclude. (2) nit: number parsing accepts `0x10` (16) and `1e3` (1000); not fixed. Code0 could not commit or install itself in this run, so the commit (`1864bde`) and the T2.3 installs were made on its request. Test-first could not be verified: the work arrived already written |
+
 | Metric (M2) | Value |
 |---|---|
-| Code0 commits created | pending (counted when T2.2–T2.6 land) |
+| Code0 commits created | 0 so far: T2.2 was written by Code0 and committed on its request (`1864bde`) |
 | Commit subjects passing `check-commits.sh` unedited | pending |
 | Estimated vs actual hours for the milestone | 3 h estimated (docs/08); actual pending (from your time log) |
 | Defects found in Code0-produced code during my review | pending (each task diff is reviewed before its PR) |
