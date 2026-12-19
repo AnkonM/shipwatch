@@ -1,0 +1,378 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "status": "ahead",
+    "ahead_by": 26,
+    "behind_by": 0,
+    "total_commits": 26,
+    "commits": [
+      {
+        "sha": "a9db938b9b73d146998371416c248455463ae1be",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/a9db938b9b73d146998371416c248455463ae1be",
+        "commit": {
+          "message": "feat(server): add POST /deployments with validation and idempotency\n\nThe ingest endpoint: authenticate, validate with the shared schema, reject a deployedAt more\nthan 5 minutes ahead, pin each service to its first repository (409 otherwise), then insert. A\nrepeated idempotency key returns the stored id (200); a missing key is derived from the deployment\nso a retry dedupes however its time was written. Ingest never calls GitHub.\n\nRefs: T2.5",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T11:53:43Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "a3374c9701965a1974c6a6f4d78e1dfe3dfb3fa4",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/a3374c9701965a1974c6a6f4d78e1dfe3dfb3fa4",
+        "commit": {
+          "message": "Merge pull request #72 from AnkonM/feat/t2.5-post-deployments\n\nfeat(server): add POST /deployments with validation and idempotency",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T11:56:27Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "731ecb1b0d938f03b3ba4dcf3b48e3c68a10ff1a",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/731ecb1b0d938f03b3ba4dcf3b48e3c68a10ff1a",
+        "commit": {
+          "message": "docs: record the Code0 M2 plan review\n\nRefs: T2.2",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T08:01:32Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "c18dcf39a01f40286e799f6d78578bfc1d070f7f",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/c18dcf39a01f40286e799f6d78578bfc1d070f7f",
+        "commit": {
+          "message": "docs: record the Code0 T2.2 review",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T08:20:29Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "607f7805d07bed421d8f97e05faacf5f0c0717c9",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/607f7805d07bed421d8f97e05faacf5f0c0717c9",
+        "commit": {
+          "message": "docs: record the Code0 T2.3 review",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T11:04:06Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "423dde0a8d072ada2af32e16f307b5aee1b1305d",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/423dde0a8d072ada2af32e16f307b5aee1b1305d",
+        "commit": {
+          "message": "docs: log the Code0 plan-branch weakness",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T11:20:41Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "e5c3adf97293a1178bcf7e177fca6ba7f732519f",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/e5c3adf97293a1178bcf7e177fca6ba7f732519f",
+        "commit": {
+          "message": "docs: record the M2 results in the Code0 evidence log",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T11:55:49Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "7fb72939b604d6e9686bef1f1f0a74b12575e6ef",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/7fb72939b604d6e9686bef1f1f0a74b12575e6ef",
+        "commit": {
+          "message": "Merge pull request #73 from AnkonM/docs/m2-plan-review\n\ndocs: record the Code0 evidence for M2",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T11:59:32Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "d196b2acc73d31b1b687660c142afb61ba970026",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/d196b2acc73d31b1b687660c142afb61ba970026",
+        "commit": {
+          "message": "fix(server): authenticate before reading ingest bodies\n\nThe body parser ran before auth, so a caller with no key got 413 or 400\nfor an oversized or broken body. Parsing now happens on the ingest route\nafter the key check, so any body without a valid key is a 401. Requests\nwith a valid key still get 413 and 400.\n\nRefs: #72",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:36:57Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "b6e27130ffb8dad6c4cc111e998df90dc6a3ee73",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/b6e27130ffb8dad6c4cc111e998df90dc6a3ee73",
+        "commit": {
+          "message": "refactor(server): move AppError out of http so services stay below it\n\ningest imported its error classes from http/, so a service depended on a\nlayer above it. The error classes now live in server/src/errors.ts, and\na lint rule fails if anything under services/ imports from http/ or cli/.\n\nRefs: #72",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:37:33Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "df9811f3ba038972d436bcc44cefddb933f7b214",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/df9811f3ba038972d436bcc44cefddb933f7b214",
+        "commit": {
+          "message": "test(server): pin the accepted race between two first events\n\nTwo first events for a new service that name different repos can both be\nstored, because there is no registry to pin the repo atomically. ADR-0002\nand docs/03 already accept this for v1; docs/02 now points to them, and\ntwo tests fix the behaviour so a change has to be deliberate.\n\nRefs: #72",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:38:42Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "8605ed8e1bbdb6b0aec3182421350d4386bf04da",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/8605ed8e1bbdb6b0aec3182421350d4386bf04da",
+        "commit": {
+          "message": "test(server): prove concurrent duplicates never answer 5xx\n\nSixty identical events with no idempotency key, spelled three ways, are\nposted at once for five rounds. Each round stores one row, answers 201\nonce and 200 for the rest. This did not reproduce a 500, so no code\nchanges.\n\nRefs: #72",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:38:42Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "dbbf42948baf1d8981c3c6c38cc6b0dd28486185",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/dbbf42948baf1d8981c3c6c38cc6b0dd28486185",
+        "commit": {
+          "message": "fix(server): include status in the derived idempotency key\n\nA failed and a successful report for the same service, environment,\nsha and time hashed to one key, so the second was dropped as a duplicate.\nStatus is now part of the derived key, and docs/03 says so. Keys that\nclients send themselves are unchanged. No data exists yet, so nothing\nneeds migrating.\n\nRefs: #72",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:39:30Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "896d552c23656f0cf8377c6f4c32a7f59c11e0e8",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/896d552c23656f0cf8377c6f4c32a7f59c11e0e8",
+        "commit": {
+          "message": "feat(server): log a warning when an API key is refused\n\nA refused request now writes one warn line with the request id and, for a\nvalue shaped like our keys, the 8-character prefix. The full key is never\nlogged, and a value that is not shaped like a key is not echoed at all.\nThe response is the same 401 as before.\n\nRefs: #71",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:40:27Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "d1682369989349b74a91164f7a0bec6de5b178da",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/d1682369989349b74a91164f7a0bec6de5b178da",
+        "commit": {
+          "message": "feat(server): skip the last-used write for keys used in the last minute\n\nEvery authenticated request wrote lastUsedAt to Mongo. A key used less\nthan 60 seconds ago is now left alone, so a busy CI no longer writes on\nevery deploy report. lastUsedAt is accurate to about a minute.\n\nRefs: #71",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:41:30Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "b1aab95ebe960c51f789c8b26192fd658083a017",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/b1aab95ebe960c51f789c8b26192fd658083a017",
+        "commit": {
+          "message": "docs: describe auth-before-body, last-use timing and CLI rules\n\ndocs/02 and docs/03 now match the code: the key is checked before the\nbody is read, lastUsedAt is skipped within a minute, a refused key\nwrites one warning with its prefix, the CLI needs only MONGO_URL, and\nrate limiting and helmet are not wired yet (T5.1).\n\nRefs: #71, #72",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:41:59Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "d9e99f1d33e2eedaca56503fb17ae72b0499e6c6",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/d9e99f1d33e2eedaca56503fb17ae72b0499e6c6",
+        "commit": {
+          "message": "Merge pull request #74 from AnkonM/fix/ingest-hardening\n\nfix(server): authenticate before parsing bodies and tidy ingest layers",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T12:53:52Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "87f4c285a64f4c0cf2dd7482fbf3f32f0bd16ec3",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/87f4c285a64f4c0cf2dd7482fbf3f32f0bd16ec3",
+        "commit": {
+          "message": "fix(server): stay quiet when the CLI finds no .env file\n\ntsx starts Node twice, and Node prints \".env not found. Continuing\nwithout it.\" each time for --env-file-if-exists, which looks like an\nerror. The CLI now reads .env itself when the file exists and prints\nnothing when it does not. Variables already set still win.\n\nRefs: #71",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:02:12Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "515dd2e865933e10080ee76c92f0aad004792426",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/515dd2e865933e10080ee76c92f0aad004792426",
+        "commit": {
+          "message": "feat(server): add key list and revoke by id to the CLI\n\nkey:list prints id, label, prefix, created, last used and status for\nevery key, and never a key or a hash. key:revoke now accepts --id as\nwell as --prefix; when a prefix matches several active keys it prints\ntheir ids and says to use --id. An unknown or already revoked id is\nrefused.\n\nRefs: #71",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:02:12Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "18f9852ac453b6cd5be375253678dbb76fa4488d",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/18f9852ac453b6cd5be375253678dbb76fa4488d",
+        "commit": {
+          "message": "docs: describe key:list, revoke by id and the quiet .env load\n\nRefs: #71",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:02:12Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "ff149a60f384274598e4252767d5ba7958e7ea6e",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/ff149a60f384274598e4252767d5ba7958e7ea6e",
+        "commit": {
+          "message": "Merge pull request #75 from AnkonM/feat/key-list-and-revoke-by-id\n\nfeat(server): add key list and revoke by id to the CLI",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:12:16Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "e555a7c98f04e6c4f5b386138b176a6aa71c8509",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/e555a7c98f04e6c4f5b386138b176a6aa71c8509",
+        "commit": {
+          "message": "docs: allow one PR per group of related tasks from M3\n\nUp to M2 each build-plan task had its own branch and PR. From M3 a PR\nholds a group of 2 to 3 related tasks, with one commit per task whose\nsubject is the task title and which ends with a Refs: T3.x footer. The\nbranch is type/m3-short-group-name. AGENTS.md, CONTRIBUTING.md, docs/06\nand docs/08 now say so, and key:list is added to the AGENTS.md command\ntable and repo map.",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:26:43Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "73a80be1ed783ce4682a6e51a435e8ada9124787",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/73a80be1ed783ce4682a6e51a435e8ada9124787",
+        "commit": {
+          "message": "Merge pull request #76 from AnkonM/docs/branching-groups\n\ndocs: allow one PR per group of related tasks from M3",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:33:16Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "6db6924391e4298e7927ad4e5acd718b5c3692d9",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/6db6924391e4298e7927ad4e5acd718b5c3692d9",
+        "commit": {
+          "message": "docs: record the Use 4 review of #71 and #72\n\nAdds the two PRs to the Use 4 table and the ten follow-up items to the\nfinding ledger, with how each was reproduced and where it was fixed.\nCells that need the user's own notes (notes count, unique catches,\nminutes) are marked pending rather than guessed.",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:34:20Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "9775249c0e8cad32846737dc60c6af7c9b5b528d",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/9775249c0e8cad32846737dc60c6af7c9b5b528d",
+        "commit": {
+          "message": "docs: add the second Use 4 run on #71 and #72 to the evidence log\n\nA PR Reviewer run on main after the fixes found no new blockers. It adds\none open nit (no index on the key prefix, needs approval) and three\nnits that need no change, and repeats that nothing throttles bad keys\nuntil T5.1.",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:39:44Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      },
+      {
+        "sha": "c86329757fe143aaf78ba56d079c8a5fe09d419b",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/c86329757fe143aaf78ba56d079c8a5fe09d419b",
+        "commit": {
+          "message": "Merge pull request #77 from AnkonM/docs/use4-ledger-71-72\n\ndocs: record the Use 4 review of #71 and #72",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T13:42:45Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      }
+    ]
+  }
+}

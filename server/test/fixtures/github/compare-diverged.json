@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "status": "diverged",
+    "ahead_by": 1,
+    "behind_by": 5,
+    "total_commits": 1,
+    "commits": [
+      {
+        "sha": "420c63c3caefdc229e21aa27dd96f6080a91e70f",
+        "html_url": "https://github.com/AnkonM/shipwatch/commit/420c63c3caefdc229e21aa27dd96f6080a91e70f",
+        "commit": {
+          "message": "feat(shared): define API schemas with zod\n\nRequest and response schemas for every docs/03 endpoint. The domain types are now inferred from\nschemas (ADR-0003); domain facts keep Date, the wire format uses ISO strings. Rules that need the\nclock (deployedAt and at not in the future) stay in the server.\n\nRefs: T2.1",
+          "author": {
+            "name": "Ankon Mukherjee",
+            "date": "2026-12-19T07:30:44Z"
+          }
+        },
+        "author": {
+          "login": "AnkonM"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "synthetic": "hand-written server error; GitHub's 5xx cannot be triggered on demand",
+  "status": 500,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "message": "Server Error"
+  }
+}
