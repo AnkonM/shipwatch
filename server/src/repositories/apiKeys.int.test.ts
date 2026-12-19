@@ -110,4 +110,35 @@ describe("MongoApiKeyRepo", () => {
       ["_id", "createdAt", "keyHash", "label", "prefix"].sort(),
     );
   });
+
+  it("lists every key, revoked ones included, oldest first", async () => {
+    const newer = await repo.create(
+      aNewKey({ label: "newer", createdAt: minutesAfterT0(2), keyHash: "b".repeat(64) }),
+    );
+    const older = await repo.create(aNewKey({ label: "older", keyHash: "c".repeat(64) }));
+    await repo.revoke(older.id, minutesAfterT0(3));
+
+    const rows = await repo.list();
+
+    expect(rows.map((r) => r.id)).toEqual([older.id, newer.id]);
+    expect(rows[0]?.revokedAt).toEqual(minutesAfterT0(3));
+  });
+
+  it("finds a key by id, revoked or not", async () => {
+    const { id } = await repo.create(aNewKey());
+    await repo.revoke(id, minutesAfterT0(1));
+
+    expect(await repo.findById(id)).toMatchObject({ id, label: "ci" });
+  });
+
+  it.each(["", "nope", "123", "zzzzzzzzzzzzzzzzzzzzzzzz"])(
+    "finds nothing, rather than throwing, for the id %j",
+    async (id) => {
+      expect(await repo.findById(id)).toBeNull();
+    },
+  );
+
+  it("finds nothing for a well-formed id no key has", async () => {
+    expect(await repo.findById("0".repeat(24))).toBeNull();
+  });
 });

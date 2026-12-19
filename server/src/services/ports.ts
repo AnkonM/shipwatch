@@ -56,6 +56,10 @@ export interface ApiKeyRepo {
   create(key: NewApiKey): Promise<{ id: string }>;
   findActiveByHash(hash: string): Promise<ApiKeyRecord | null>;
   findActiveByPrefix(prefix: string): Promise<ApiKeyRecord[]>;
+  /** Every key, revoked ones included, oldest first. */
+  list(): Promise<ApiKeyRecord[]>;
+  /** Null for an id no key has, including one that is not even shaped like an id. */
+  findById(id: string): Promise<ApiKeyRecord | null>;
   touch(id: string, at: Date): Promise<void>;
   revoke(id: string, at: Date): Promise<void>;
 }

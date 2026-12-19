@@ -9,7 +9,9 @@ import {
   generateApiKey,
   hashApiKey,
   issueApiKey,
+  listApiKeys,
   prefixOf,
+  revokeApiKeyById,
   revokeApiKeyByPrefix,
 } from "./apiKeys.js";
 
@@ -148,6 +150,19 @@ describe("revokeApiKeyByPrefix", () => {
     expect(repo.records.every((r) => r.revokedAt === undefined)).toBe(true);
   });
 
+  it("names the ids of the clashing keys and says to use --id", async () => {
+    const repo = new FakeApiKeyRepo();
+    for (const label of ["one", "two"]) {
+      await repo.create({ label, prefix: "sw_Same1", keyHash: hashApiKey(label), createdAt: T0 });
+    }
+
+    const attempt = revokeApiKeyByPrefix(repo, clock, "sw_Same1");
+
+    await expect(attempt).rejects.toThrow(/--id/);
+    await expect(attempt).rejects.toThrow(/1 \(one\)/);
+    await expect(attempt).rejects.toThrow(/2 \(two\)/);
+  });
+
   it("ignores keys that are already revoked", async () => {
     const { repo, keys } = await repoWithKeys("ci");
     const prefix = prefixOf(keys[0] ?? "");
@@ -164,4 +179,82 @@ describe("revokeApiKeyByPrefix", () => {
       await expect(revokeApiKeyByPrefix(repo, clock, prefix)).rejects.toBeInstanceOf(ApiKeyError);
     },
   );
+});
+
+describe("listApiKeys", () => {
+  it("lists every key oldest first with its status, active or revoked", async () => {
+    const repo = new FakeApiKeyRepo();
+    const later = new FixedClock(new Date(T0.getTime() + 60_000));
+    await issueApiKey(repo, later, "newer");
+    await issueApiKey(repo, clock, "older");
+    await repo.revoke(repo.records[0]?.id ?? "", T0);
+
+    const rows = await listApiKeys(repo);
+
+    expect(rows.map((r) => [r.label, r.status])).toEqual([
+      ["older", "active"],
+      ["newer", "revoked"],
+    ]);
+  });
+
+  it("carries id, prefix, created and last-used times", async () => {
+    const repo = new FakeApiKeyRepo();
+    const { prefix } = await issueApiKey(repo, clock, "ci");
+    const used = new Date(T0.getTime() + 5_000);
+    await repo.touch(repo.records[0]?.id ?? "", used);
+
+    const [row] = await listApiKeys(repo);
+
+    expect(row).toEqual({
+      id: repo.records[0]?.id,
+      label: "ci",
+      prefix,
+      createdAt: T0,
+      lastUsedAt: used,
+      status: "active",
+    });
+  });
+
+  it("never carries the hash, so no caller can print it", async () => {
+    const repo = new FakeApiKeyRepo();
+    await issueApiKey(repo, clock, "ci");
+
+    const rows = await listApiKeys(repo);
+
+    expect(JSON.stringify(rows)).not.toContain(repo.records[0]?.keyHash ?? "missing");
+    expect(rows[0]).not.toHaveProperty("keyHash");
+  });
+});
+
+describe("revokeApiKeyById", () => {
+  it("revokes exactly that key, even when another shares its prefix", async () => {
+    const repo = new FakeApiKeyRepo();
+    for (const label of ["one", "two"]) {
+      await repo.create({ label, prefix: "sw_Same1", keyHash: hashApiKey(label), createdAt: T0 });
+    }
+
+    const revoked = await revokeApiKeyById(repo, clock, repo.records[1]?.id ?? "");
+
+    expect(revoked.label).toBe("two");
+    expect(repo.records[1]?.revokedAt).toEqual(T0);
+    expect(repo.records[0]?.revokedAt).toBeUndefined();
+  });
+
+  it("refuses an id no key has", async () => {
+    const repo = new FakeApiKeyRepo();
+
+    await expect(revokeApiKeyById(repo, clock, "nope")).rejects.toThrow(/no key with the id/i);
+  });
+
+  it("refuses a key that is already revoked, and keeps the first revocation time", async () => {
+    const repo = new FakeApiKeyRepo();
+    await issueApiKey(repo, clock, "ci");
+    const id = repo.records[0]?.id ?? "";
+    await revokeApiKeyById(repo, clock, id);
+
+    await expect(
+      revokeApiKeyById(repo, new FixedClock(new Date(T0.getTime() + 1000)), id),
+    ).rejects.toThrow(/already revoked/i);
+    expect(repo.records[0]?.revokedAt).toEqual(T0);
+  });
 });
