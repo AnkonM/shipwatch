@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, Response } from "express";
 import { ZodError } from "zod";
 import type { Logger } from "../../logger.js";
 import { AppError, type ErrorCode, type ErrorDetail } from "../errors.js";
+import { issuesToDetails } from "../validate.js";
 
 interface Mapped {
   status: number;
@@ -15,10 +16,6 @@ const INTERNAL: Mapped = { status: 500, code: "INTERNAL", message: "Internal ser
 function bodyParserType(err: unknown): string | undefined {
   if (typeof err !== "object" || err === null || !("type" in err)) return undefined;
   return typeof err.type === "string" ? err.type : undefined;
-}
-
-function toDetails(err: ZodError): ErrorDetail[] {
-  return err.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
 }
 
 function map(err: unknown): Mapped {
@@ -35,7 +32,7 @@ function map(err: unknown): Mapped {
       status: 400,
       code: "VALIDATION_ERROR",
       message: "Invalid request",
-      details: toDetails(err),
+      details: issuesToDetails(err),
     };
   }
   const type = bodyParserType(err);
