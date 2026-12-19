@@ -52,6 +52,7 @@ Sort ascending by `deployedAt`, ties broken by `id` (string compare) → determi
 ## 3. `staleness.ts`
 `assessAge(deployedAt, now, { warnDays, staleDays }): { days: number; level: "ok"|"warn"|"stale" }`
 `levelForAhead(aheadBy, { warn, stale }): "ok"|"warn"|"stale"`
+Boundaries are inclusive. `level` comes from the exact fractional age; `days` is floored to one decimal, so the number shown can never sit past a boundary the level did not cross (2.96 d → `days: 2.9`, `ok`).
 
 | Case | Input | Expected |
 |---|---|---|
