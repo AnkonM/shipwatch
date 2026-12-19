@@ -88,7 +88,7 @@ Sort ascending by `deployedAt`, ties broken by `id` (string compare) → determi
 Eligibility: `status = success`, `kind ∈ {deploy, rollback, redeploy}`, environment matches, and `at − window ≤ deployedAt ≤ at` (both ends inclusive).
 Score: `kindWeight × 0.5^(minutesBefore / halfLifeMinutes) × (service matches filter ? 1.5 : 1)`.
 Defaults (`DEFAULTS` is one exported constant, tested): `halfLifeMinutes = 60`, weights `deploy 1.0, rollback 0.7, redeploy 0.2`, `serviceBoost 1.5`, `limit 10`.
-Order: score desc → `deployedAt` desc → `service` asc. `rank` is 1-based; `score` rounded to 3 decimals in output.
+Order: score desc → `deployedAt` desc → `service` asc. `rank` is 1-based; `score` rounded to 3 decimals in output. Sorting uses the **raw** score, so rounding never creates artificial ties; `minutesBefore` is rounded to the nearest whole minute (docs/03 shows an integer). Output carries `previousSha`; `shortSha` and `commitCount` are added by the service (docs/03), not the domain.
 This is a **heuristic**, not root-cause analysis. README must say so.
 
 | Case | Expected |
