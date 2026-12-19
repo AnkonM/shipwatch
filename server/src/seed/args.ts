@@ -31,3 +31,27 @@ export function parseSeedArgs(
   if (anchor.getTime() > now.getTime()) throw new SeedError("--now cannot be in the future.");
   return { repo: repo.data, anchor };
 }
+
+/** Where the seed will write, without a connection string, so no credentials can be printed. */
+export function describeTarget(connection: {
+  host: string;
+  port: number | undefined;
+  name: string;
+}): string {
+  const host =
+    connection.port === undefined ? connection.host : `${connection.host}:${connection.port}`;
+  return `${host}/${connection.name || "(no database name)"}`;
+}
+
+/**
+ * The seed writes 28 demo events and pins the service names api, web and worker to the seed repo,
+ * which cannot be undone without editing the database by hand. So it says where it would write and
+ * does nothing until the person confirms with --yes.
+ */
+export function requireConfirmation(target: string, confirmed: boolean): void {
+  if (confirmed) return;
+  throw new SeedError(
+    `This would write 28 demo events to ${target}. Nothing was written. ` +
+      "If that is the database you mean, run the command again with --yes.",
+  );
+}

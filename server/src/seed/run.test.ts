@@ -15,6 +15,7 @@ import {
   GitHubRateLimitError,
   GitHubUnavailableError,
 } from "../services/ports.js";
+import { aDeployment } from "../../test/builders.js";
 import { SeedError } from "./plan.js";
 import { runSeed } from "./run.js";
 
@@ -107,6 +108,17 @@ describe("runSeed", () => {
     github.whenListCommits(REPO, COMMITS.slice(0, 10));
 
     await expect(seed()).rejects.toThrow(/at least 30 commits/);
+  });
+
+  it("names the service and its repo when the database already has that service under another repo", async () => {
+    const { repo, seed } = setup();
+    await repo.insert(aDeployment({ service: "api", repo: "someone/else" }));
+
+    const attempt = seed();
+
+    await expect(attempt).rejects.toBeInstanceOf(SeedError);
+    await expect(attempt).rejects.toThrow(/api.*someone\/else/);
+    await expect(attempt).rejects.toThrow(/empty database|different --repo/i);
   });
 
   it("does not hide a failure that is not GitHub's", async () => {

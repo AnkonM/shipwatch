@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSeedArgs } from "./args.js";
+import { describeTarget, parseSeedArgs, requireConfirmation } from "./args.js";
 import { SeedError } from "./plan.js";
 
 const NOW = new Date("2026-12-18T12:34:56.789Z");
@@ -46,5 +46,51 @@ describe("parseSeedArgs", () => {
 
   it("accepts a --now equal to the current time", () => {
     expect(() => parseSeedArgs({ now: NOW.toISOString() }, NOW)).not.toThrow();
+  });
+});
+
+describe("describeTarget", () => {
+  it("names the host, port and database, and nothing else", () => {
+    expect(describeTarget({ host: "localhost", port: 27017, name: "shipwatch" })).toBe(
+      "localhost:27017/shipwatch",
+    );
+  });
+
+  it("leaves the port out when there is none (a mongodb+srv address)", () => {
+    expect(
+      describeTarget({ host: "cluster0.abc.mongodb.net", port: undefined, name: "prod" }),
+    ).toBe("cluster0.abc.mongodb.net/prod");
+  });
+
+  it("says so when no database name was given", () => {
+    expect(describeTarget({ host: "db", port: 27017, name: "" })).toBe(
+      "db:27017/(no database name)",
+    );
+  });
+});
+
+describe("requireConfirmation", () => {
+  const target = "db.internal:27017/shipwatch";
+
+  it("lets the seed through once --yes was given", () => {
+    expect(() => requireConfirmation(target, true)).not.toThrow();
+  });
+
+  it("stops without --yes, names the database it would write to, and says how to go on", () => {
+    expect(() => requireConfirmation(target, false)).toThrow(SeedError);
+    expect(() => requireConfirmation(target, false)).toThrow(/db\.internal:27017\/shipwatch/);
+    expect(() => requireConfirmation(target, false)).toThrow(/--yes/);
+    expect(() => requireConfirmation(target, false)).toThrow(/28 demo events/);
+  });
+
+  it("never shows a connection string or credentials", () => {
+    let message = "";
+    try {
+      requireConfirmation(target, false);
+    } catch (err) {
+      message = (err as Error).message;
+    }
+
+    expect(message).not.toMatch(/mongodb(\+srv)?:\/\/|@|password/i);
   });
 });

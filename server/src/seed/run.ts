@@ -1,3 +1,4 @@
+import { ConflictError } from "../errors.js";
 import type { IngestService } from "../services/ingest.js";
 import { GitHubError, GitHubNotFoundError, type GitHubGateway } from "../services/ports.js";
 import { SeedError, planSeed } from "./plan.js";
@@ -46,7 +47,14 @@ export async function runSeed(input: {
   let duplicates = 0;
   // One at a time and in the order they happened, so a failure stops at a clear point.
   for (const event of events) {
-    const result = await ingest.record(event);
+    const result = await ingest.record(event).catch((err: unknown) => {
+      // A service is pinned to the repo of its first event, so a database that already has api, web
+      // or worker under another repo cannot take the seed.
+      if (err instanceof ConflictError) {
+        throw new SeedError(`${err.message}. Seed an empty database, or give a different --repo.`);
+      }
+      throw err;
+    });
     if (result.duplicate) duplicates += 1;
     else created += 1;
   }
