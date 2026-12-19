@@ -68,13 +68,12 @@ Spend Code0 requests where value is highest (the four uses below). Do routine sc
 **Why high-value:** every PR is a chance to catch bugs, missing tests, and — uniquely valuable here — **drift between docs and code**, which feeds the documentation and code-quality scores.
 
 **How (per PR):**
-1. Before touching Code0, write **"My review notes"** in the PR description (what you'd flag).
-2. Run **PR Reviewer** on the branch, then **📐 Spec Keeper** on the same diff.
-3. Triage every finding in the ledger: category (bug / test gap / doc mismatch / style / noise), verdict (accepted / rejected + reason), **already-found-by-me?**. Reproduce each accepted *bug* with a failing test before fixing.
-4. Note time spent.
+1. Run **PR Reviewer** on the branch, then **📐 Spec Keeper** on the same diff.
+2. Triage every finding in the ledger: category (bug / test gap / doc mismatch / style / noise) and verdict (accepted / rejected + reason). Reproduce each accepted *bug* with a failing test before fixing.
+3. Note time spent.
 
-**Baseline:** your own review notes (written first). **Independent verification:** reproduction by failing test; doc mismatches confirmed by reading the cited doc section.
-**Evidence:** per-PR and total: findings, accepted rate, **unique catches** (found by Code0, not by you), noise rate, doc-mismatch count, time cost, escaped defects (issues found after merge, if any).
+**Baseline:** none. The PR template no longer has a "My review notes" section (dropped 2026-12-19), so findings are judged against the code and the tests, not against a prior opinion, and "unique catches" are no longer measured. **Independent verification:** reproduction by failing test; doc mismatches confirmed by reading the cited doc section.
+**Evidence:** per-PR and total: findings, accepted rate, noise rate, doc-mismatch count, time cost, escaped defects (issues found after merge, if any). Rows for PRs up to #57 keep the notes columns as recorded.
 
 ## Optional Use 5 — Functions/Code Graph as a documentation truth-check (M6)
 Trace `POST /deployments` and `GET /overview` with **Functions**; compare against the sequence diagrams in docs/02 and the layering rules; use **Code Graph** to confirm no `domain/` file imports I/O modules. Count and fix discrepancies. Counts only if it yields real results; otherwise report "no discrepancies found" or omit.
