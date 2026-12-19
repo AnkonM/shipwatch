@@ -12,6 +12,7 @@ beforeEach(() => {
   mkdirSync(join(dir, "assets"));
   writeFileSync(join(dir, "index.html"), "<!doctype html><title>Shipwatch</title>");
   writeFileSync(join(dir, "assets", "app-3f2a9c1b.js"), "console.log('hi')");
+  writeFileSync(join(dir, "favicon.svg"), "<svg/>");
 });
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -46,6 +47,23 @@ describe("serving the built client", () => {
 
     expect(res.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
   });
+
+  it("does not mark a file outside /assets as immutable, because its name has no hash", async () => {
+    const res = await request(buildTestApp({ clientDir: dir }).app).get("/favicon.svg");
+
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-cache");
+  });
+
+  it.each(["/services/my.service", "/services/auth.v2"])(
+    "returns index.html for %s, because service names may contain dots",
+    async (path) => {
+      const res = await request(buildTestApp({ clientDir: dir }).app).get(path);
+
+      expect(res.status).toBe(200);
+      expect(res.text).toContain("<title>Shipwatch</title>");
+    },
+  );
 
   it.each(["/", "/services/api"])("never caches the page itself at %s", async (path) => {
     const res = await request(buildTestApp({ clientDir: dir }).app).get(path);
