@@ -45,6 +45,16 @@ describe("MongoCompareCache", () => {
     expect(await cache.get(REPO, BASE, HEAD)).toEqual(result);
   });
 
+  it("caches a commit whose message, author or date came back empty", async () => {
+    // The gateway falls back to "" for a field GitHub left out; Mongo must still store the answer.
+    const commit = aCommit({ message: "", author: "", date: "" });
+    const result = aCompare({ aheadBy: 1, totalCommits: 1, commits: [commit] });
+
+    await cache.put(REPO, BASE, HEAD, result);
+
+    expect(await cache.get(REPO, BASE, HEAD)).toEqual(result);
+  });
+
   it("records when the answer was fetched, from the injected clock", async () => {
     await cache.put(REPO, BASE, HEAD, aCompare());
 

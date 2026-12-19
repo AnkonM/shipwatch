@@ -132,6 +132,28 @@ describe("limitGateway", () => {
     await expect(waiting).resolves.toBeDefined();
   });
 
+  it("frees the slot when the wrapped gateway throws instead of returning a promise", async () => {
+    const slow = slowGateway();
+    let first = true;
+    const gateway: GitHubGateway = {
+      ...slow.gateway,
+      compare: (repo, base, head) => {
+        if (first) {
+          first = false;
+          throw new Error("broke before returning a promise");
+        }
+        return slow.gateway.compare(repo, base, head);
+      },
+    };
+    const limited = limitGateway(gateway, 1);
+
+    await expect(limited.compare("o/r", A, B)).rejects.toThrow(/broke/);
+    void limited.compare("o/r", B, A);
+    await turn();
+
+    expect(slow.inFlight()).toBe(1);
+  });
+
   it("limits every kind of call together, not each method on its own", async () => {
     const slow = slowGateway();
     const limited = limitGateway(slow.gateway, 1);

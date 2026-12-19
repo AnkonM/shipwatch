@@ -13,12 +13,17 @@ export function limitGateway(gateway: GitHubGateway, max: number): GitHubGateway
     return new Promise<T>((resolve, reject) => {
       const start = () => {
         active += 1;
-        task()
-          .then(resolve, reject)
-          .finally(() => {
-            active -= 1;
-            waiting.shift()?.();
-          });
+        // A task that throws before returning a promise must still free its slot.
+        let running: Promise<T>;
+        try {
+          running = task();
+        } catch (err) {
+          running = Promise.reject(err instanceof Error ? err : new Error(String(err)));
+        }
+        running.then(resolve, reject).finally(() => {
+          active -= 1;
+          waiting.shift()?.();
+        });
       };
       if (active < max) start();
       else waiting.push(start);

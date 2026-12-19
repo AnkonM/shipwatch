@@ -17,9 +17,11 @@ interface CompareDoc extends CompareResult {
 const commitSchema = new Schema<RawCommit>(
   {
     sha: { type: String, required: true },
-    message: { type: String, required: true },
-    author: { type: String, required: true },
-    date: { type: String, required: true },
+    // Not `required`: Mongoose rejects "", and the gateway falls back to "" when GitHub leaves a
+    // field out. A rejected write would mean that pair is never cached.
+    message: { type: String, default: "" },
+    author: { type: String, default: "" },
+    date: { type: String, default: "" },
     url: { type: String, required: true },
   },
   { _id: false },
