@@ -70,6 +70,7 @@ sequenceDiagram
   S-->>H: result
   H-->>CI: 201 created | 200 duplicate | 4xx error
 ```
+A service is pinned to the repository of its first event. With no registry collection, two simultaneous *first* events for a new service that name different repos can both be stored; this is accepted for v1 (ADR-0002, docs/03 "Known race").
 **Overview**
 ```mermaid
 sequenceDiagram

@@ -363,6 +363,20 @@ describe("POST /deployments: repository pinning", () => {
     expect(await stored()).toHaveLength(1);
   });
 
+  // Known limitation, accepted for v1 (docs/03 and ADR-0002): two first events for a new service
+  // that name different repos can both be stored. Either answer is fine; a crash is not.
+  it("answers 201 or 409, never an error, when two first events name different repos at once", async () => {
+    const responses = await Promise.all([
+      post(anEvent({ service: "race", repo: "acme/first", idempotencyKey: "r1" })),
+      post(anEvent({ service: "race", repo: "acme/second", idempotencyKey: "r2" })),
+    ]);
+
+    const statuses = responses.map((r) => r.status).sort();
+    expect(statuses.every((s) => s === 201 || s === 409)).toBe(true);
+    expect(statuses).toContain(201);
+    expect((await stored()).length).toBe(statuses.filter((s) => s === 201).length);
+  });
+
   it("lets a different service use a different repo", async () => {
     await post(anEvent());
 

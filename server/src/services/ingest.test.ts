@@ -116,6 +116,21 @@ describe("IngestService.record: repository pinning", () => {
     expect(repo.rows).toHaveLength(1);
   });
 
+  // Known limitation, accepted for v1 (docs/03 and ADR-0002): with no registry there is nothing to
+  // lock, so two first events that both look before either writes are both stored. This pins that
+  // behaviour; if it ever changes on purpose, change the docs with it.
+  it("stores both of two simultaneous first events that name different repositories", async () => {
+    const { ingest, repo } = setup();
+
+    const results = await Promise.all([
+      ingest.record(anEvent({ idempotencyKey: "one", repo: "acme/first" })),
+      ingest.record(anEvent({ idempotencyKey: "two", repo: "acme/second" })),
+    ]);
+
+    expect(results.map((r) => r.duplicate)).toEqual([false, false]);
+    expect(repo.rows.map((row) => row.repo)).toEqual(["acme/first", "acme/second"]);
+  });
+
   it("is pinned by a failed first event too", async () => {
     const { ingest } = setup();
     await ingest.record(anEvent({ status: "failed", idempotencyKey: "one" }));
