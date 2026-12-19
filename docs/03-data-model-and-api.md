@@ -22,7 +22,7 @@ All request/response shapes below are defined once as zod schemas in `shared/src
 Indexes: `{ idempotencyKey: 1 }` **unique** · `{ service: 1, environment: 1, deployedAt: -1 }` · `{ deployedAt: -1 }`.
 
 ### `apikeys`
-`{ label, prefix (first 8 chars), keyHash (sha256 hex, unique), createdAt, lastUsedAt?, revokedAt? }`. Key format `sw_<43 chars base64url>`; shown once at creation.
+`{ label, prefix (first 8 chars), keyHash (sha256 hex, unique), createdAt, lastUsedAt?, revokedAt? }`. Key format `sw_<43 chars base64url>`; shown once at creation. The prefix includes `sw_`, so it carries 5 random characters: enough to tell keys apart, not enough to be unique, so `npm run key:revoke -- --prefix <prefix>` refuses (and revokes nothing) if more than one active key matches. `lastUsedAt` is updated after the response is decided and never delays or fails a request. Every authentication failure (missing, malformed, unknown, revoked) is the same 401 with the same message.
 
 ### `comparecache`
 `{ repo, base, head, status, aheadBy, behindBy, totalCommits, commits: [{sha, message(first line ≤200), author, date, url}] (≤250), fetchedAt }`. Unique index `{ repo, base, head }`. Only successful lookups are stored. `truncated = totalCommits > commits.length` (derived).

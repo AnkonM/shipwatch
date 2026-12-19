@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { systemClock } from "./clock.js";
 import { ConfigError, parseConfig, type Config } from "./config.js";
 import { createLogger } from "./logger.js";
+import { MongoApiKeyRepo } from "./repositories/apiKeys.js";
 import { MongoDeploymentsRepo } from "./repositories/deployments.js";
 import { connectWhenAvailable, createMongoConnection } from "./repositories/mongo.js";
 
@@ -25,19 +26,23 @@ const connection = createMongoConnection(config.mongoUrl);
 // Without a listener, a failed connection would crash the process; the retry loop handles it.
 connection.on("error", (err: unknown) => logger.error({ err }, "mongo connection error"));
 const deploymentsRepo = new MongoDeploymentsRepo(connection);
+const apiKeyRepo = new MongoApiKeyRepo(connection);
 
 const stopRetrying = new AbortController();
 connectWhenAvailable({
   connection,
   url: config.mongoUrl,
-  afterConnect: () => deploymentsRepo.createIndexes(),
+  afterConnect: async () => {
+    await deploymentsRepo.createIndexes();
+    await apiKeyRepo.createIndexes();
+  },
   onRetry: (err, ms) => logger.warn({ err }, `mongo not available yet, retrying in ${ms} ms`),
   signal: stopRetrying.signal,
 })
   .then(() => logger.info("mongo connected, indexes ready"))
   .catch((err: unknown) => logger.fatal({ err }, "mongo connection loop failed"));
 
-const app = createApp({ deploymentsRepo, clock: systemClock, config, logger });
+const app = createApp({ deploymentsRepo, apiKeyRepo, clock: systemClock, config, logger });
 const server = app.listen(config.port, () => {
   logger.info(`shipwatch listening on port ${config.port}`);
 });

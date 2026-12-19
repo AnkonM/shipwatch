@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, formatConfigError, parseConfig } from "./config.js";
+import { ConfigError, formatConfigError, parseConfig, parseMongoUrl } from "./config.js";
 
 const MONGO_URL = "mongodb://localhost:27017/shipwatch";
 
@@ -200,5 +200,24 @@ describe("ConfigError", () => {
   it("carries the formatted text as its message", () => {
     const issues = issuesFor({});
     expect(new ConfigError(issues).message).toBe(formatConfigError(issues));
+  });
+});
+
+describe("parseMongoUrl", () => {
+  it("returns MONGO_URL without needing the rest of the configuration", () => {
+    expect(parseMongoUrl({ MONGO_URL })).toBe(MONGO_URL);
+  });
+
+  it("ignores other variables, valid or not", () => {
+    expect(parseMongoUrl({ MONGO_URL, PORT: "not a port", LOG_LEVEL: "loud" })).toBe(MONGO_URL);
+  });
+
+  it.each([
+    { name: "missing", env: {} },
+    { name: "empty", env: { MONGO_URL: "" } },
+    { name: "not a mongodb URL", env: { MONGO_URL: "http://localhost" } },
+  ])("rejects a MONGO_URL that is $name, naming the variable only", ({ env }) => {
+    expect(() => parseMongoUrl(env)).toThrow(ConfigError);
+    expect(() => parseMongoUrl(env)).toThrow(/MONGO_URL/);
   });
 });

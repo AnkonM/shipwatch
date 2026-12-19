@@ -1,4 +1,5 @@
 import { aConfig, T0 } from "./builders.js";
+import { FakeApiKeyRepo } from "./fakes/apiKeyRepo.js";
 import { FakeDeploymentsRepo } from "./fakes/deploymentsRepo.js";
 import { FixedClock } from "./fakes/clock.js";
 import { createApp, type AppDeps } from "../src/app.js";
@@ -9,8 +10,10 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
   const lines: string[] = [];
   const logger = createLogger("info", { write: (line: string) => void lines.push(line) });
   const deploymentsRepo = new FakeDeploymentsRepo();
+  const apiKeyRepo = new FakeApiKeyRepo();
   const deps: AppDeps = {
     deploymentsRepo,
+    apiKeyRepo,
     clock: new FixedClock(T0),
     config: aConfig(),
     logger,
@@ -20,6 +23,7 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     app: createApp(deps),
     deps,
     deploymentsRepo,
+    apiKeyRepo,
     /** Every log line written so far, parsed. */
     logEntries: () => lines.map((line) => JSON.parse(line) as Record<string, unknown>),
     /** The raw log text, for "this string appears nowhere" checks. */

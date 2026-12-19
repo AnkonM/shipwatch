@@ -7,11 +7,12 @@ import { errorHandler } from "./http/middleware/error.js";
 import { requestId } from "./http/middleware/requestId.js";
 import { healthRouter } from "./http/routes/health.js";
 import type { Logger } from "./logger.js";
-import type { Clock, DeploymentsRepo } from "./services/ports.js";
+import type { ApiKeyRepo, Clock, DeploymentsRepo } from "./services/ports.js";
 
 /** Everything the app needs from outside. main.ts wires real ones; tests wire fakes. */
 export interface AppDeps {
   deploymentsRepo: DeploymentsRepo;
+  apiKeyRepo: ApiKeyRepo;
   clock: Clock;
   config: Config;
   logger: Logger;
