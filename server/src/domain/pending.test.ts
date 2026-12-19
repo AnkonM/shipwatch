@@ -157,6 +157,13 @@ describe("extractPrNumbers edge cases", () => {
   });
 });
 
+describe("extractPrNumbers digit-run rule", () => {
+  it("ignores a zero-padded number longer than 9 digits even though its value is small", () => {
+    // docs/04: longer digit runs are ignored; the run length is checked before the value.
+    expect(extractPrNumbers("fix (#0000000001)")).toEqual([]);
+  });
+});
+
 describe("extractPrNumbers reads the same line as the title", () => {
   it("reads a merge-commit subject that has leading whitespace", () => {
     // The title is the trimmed first line, so the PR number must come from that same line.
