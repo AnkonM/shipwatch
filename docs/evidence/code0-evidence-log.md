@@ -49,14 +49,57 @@
 9. Stryker dependency → already pre-approved (docs/05 Tooling, docs/02 Tech choices).
 10. Test Writer review → yes: proposals are reviewed and added by hand, never auto-merged.
 **Tasks I edited or rejected, and why:** T1.0 rejected (see 1–2). The per-task commit step "with the Co-authored-by trailers" rejected: the repo's commit check rejects that footer (CONTRIBUTING.md), so every Code0 commit would fail CI. Allowlist accepted; it would not have allowed the `.dockerignore`/build fixes or rebases, which this milestone did not need.
-**Independent verification:** (tests run, diffs read, ordering/layering check, commit-check result)
-| Metric | Value |
+**Independent verification:** every task was built outside Code0, test-first, and checked with lint, typecheck, tests, coverage gate, Stryker and `check-commits.sh` (PRs #55–#63).
+| Metric (M1) | Value |
 |---|---|
-| Code0 commits created | |
-| Commit subjects passing `check-commits.sh` unedited | |
-| Estimated vs actual hours for the milestone | |
-| Defects found in Code0-produced code during my review | |
-**Outcome (plain words):**
+| Code0 commits created | 0 (Code0 planned M1; it did not execute the tasks) |
+| Commit subjects passing `check-commits.sh` unedited | n/a (no Code0 commits) |
+| Estimated vs actual hours for the milestone | 3 h estimated; actual not measured |
+| Defects found in Code0-produced code during my review | n/a (no Code0 code) |
+**Outcome (plain words):** the plan matched docs/08 and its open questions were genuinely useful: four of the ten changed the design and are now written into docs/04. Two defaults were rejected because they contradicted the docs (types location, no coverage gate until M5), and its commit step would have failed the repo's commit check.
+
+### M2 — Contract, config, ingest
+**Context (milestone):** M2, Planned mode run after T2.1 was already merged (#67). This time Code0 also builds T2.2–T2.6, so its per-task commits are evidence.
+**Prompt used (paste):** the docs/07 Use 1 prompt, milestone M2.
+**Plan produced:** tasks 7 (T2.1–T2.6 plus an evidence task) in 4 phases · open questions 15 · per-task test lists, a command allowlist, risks, undo and verification sections (screenshot: not captured)
+**What the plan got right:**
+- Read the repo state instead of assuming it: CI already has a Mongo service and compose already passes `MONGO_URL`, so making it required cannot break the `docker` job.
+- Spotted that `insert() → { id, duplicate }` (docs/02) and "typed DuplicateError" (docs/05, docs/08) disagree, and proposed a reconciliation.
+- Commit format now matches CONTRIBUTING.md ("a `Refs: T2.x` footer only"); the M1 plan had proposed `Co-authored-by` trailers.
+- Uses the renamed 69-character T2.6 subject from #65.
+- Config errors never echo values (a `MONGO_URL` can contain a password); `syncIndexes()` avoided because it drops indexes; the unique index is awaited before the 20-concurrent-posts test, with no sleeps.
+- Allowlist excludes `docker compose down -v`, `npm audit fix`, `--no-verify` and workflow edits.
+
+**Review (accept / reject, checked against AGENTS.md, docs/02, docs/03, docs/05, docs/08):**
+| Item | Verdict | Reason |
+|---|---|---|
+| Phase 0 / Q1 "T2.1 committed, unpushed" | **reject (stale)** | T2.1 was already reviewed and merged as #67 (issue #14 closed); the plan read an older local state |
+| Q2 order T2.2 → T2.3 → T2.6 → T2.4 → T2.5 | accept | 401/400/409 then use the final error shape from the start; `/ready` needs `ping()` from T2.3. docs/08 orders tasks but does not require that order |
+| Q3 dependencies `mongoose`, `pino`, `pino-http`, `zod` (direct, same version as shared), dev `mongodb-memory-server` | accept | all listed in docs/02 Tech choices or docs/05 Tooling; `zod` must be a direct server dependency because config imports it |
+| Q4 matrix scope: 100 kB limit + 413 now; 429 in T5.1; the two read rows in T3.3 | accept | those rows need the limiter (T5.1) and `GET /overview` (T3.3). The M2 gate becomes "in-scope rows"; note that T5.1's body-limit part is then already done |
+| Q5 Mongo layer maps E11000 to `DuplicateError`; `insert()` catches it and resolves `{ id, duplicate: true }` | accept | satisfies both docs/02 (port) and docs/05/docs/08 (typed error, tested at the repository) |
+| Q6 pin check before insert; a duplicate's payload is not compared | accept | follows the docs/02 ingest flow and docs/03 ("stored record returned, nothing written"); docs/03 should say a reused key with a different payload is still a duplicate |
+| Q7 a failed first event pins the repo | accept | docs/03 says "pinned per service by its first event", not first success |
+| Q8 exactly +5:00 accepted, +5:00.001 rejected | accept | matches "may not be >5 minutes in the future" |
+| Q9 derived key hashes `toISOString()` of the parsed instant | accept | without this, `…00Z` and `…00.000Z` retries of the same deploy would be stored twice, which is exactly what the #48 retry fix was for |
+| Q10 keys: revoke by `--prefix` (refuse if ambiguous), prefix = first 8 incl. `sw_`, fire-and-forget `lastUsedAt` with logged failures, CLI validates only `MONGO_URL`, `tsx` in dev / `node dist` in the container | accept with a note | prefix keeps docs/03 as written; it carries only 5 random characters, so the "refuse if more than one matches" rule is required, not optional. The fire-and-forget promise must have a `.catch` so it can never become an unhandled rejection |
+| Q11 extra config rules (empty = unset, warn < stale, valid unique `ENV_ORDER`, PORT range, positive ints) and `--env-file-if-exists` instead of dotenv | accept | stricter than docs/02 without contradicting it; docs/02 table and `.env.example` must be updated in the same PR; the Node built-in avoids a dependency (AGENTS rule 7) |
+| Q12 start without Mongo and serve `/ready` 503 until connected | accept with an edit | matches docs/02 resilience. Edit: turn off Mongoose command buffering (or set a short buffer timeout), otherwise an ingest during an outage waits 10 s per request before failing instead of failing fast |
+| Q13 `createIndexes()` at boot, `autoIndex` off | accept | creates only the docs/03 indexes and never drops one, so no data-model index changes (AGENTS "ask before") |
+| Q14 accept an inbound `x-request-id` only if ≤128 chars of `[A-Za-z0-9._-]` | accept | the character limit stops log injection; otherwise generate one |
+| Q15 port adds only `insert`, `repoForService`, `ping` in M2 | accept | docs/02: "add a method only when a use-case needs it"; read methods (including `latestSuccessByEnvironment` from #48) and the explain test come in M3 |
+| Security Reviewer on T2.4/T2.6 before PR | **flag (your call)** | docs/07 Use 3 runs the Security Reviewer in M5, sealed canary first, to measure recall. Running it now is extra evidence, but log it separately so it does not mix with the canary measurement |
+| Final task "docs: log Code0 plan usage for M2" | **reject** | Code0 would be grading its own plan, and two writers on the evidence log would conflict; this entry records it instead |
+| Auth: look up by hash, then `timingSafeEqual` on the hashes | accept, note | satisfies the AGENTS security rule; the database lookup itself is not constant-time, which is acceptable because only hashes are compared |
+
+**Open questions that changed the design:** pending your answers in Code0. If the defaults are taken, Q5, Q6, Q9, Q11 and Q12 change behaviour or docs (docs/02 config rules, docs/03 duplicate and derived-key wording, Mongoose buffering); Q2 changes the order only.
+| Metric (M2) | Value |
+|---|---|
+| Code0 commits created | pending (counted when T2.2–T2.6 land) |
+| Commit subjects passing `check-commits.sh` unedited | pending |
+| Estimated vs actual hours for the milestone | 3 h estimated (docs/08); actual pending (from your time log) |
+| Defects found in Code0-produced code during my review | pending (each task diff is reviewed before its PR) |
+**Outcome (plain words):** pending.
 
 ## Use 2 — Test Writer + mutation testing
 **Method:** Stryker 10.1.1 with `@stryker-mutator/vitest-runner` 10.1.1 (Vitest 5.1.2), `coverageAnalysis: perTest`; the manual sample fallback was not needed. Command: `npm run mutate` (about 18 s per run, 2026-12-19).
