@@ -68,6 +68,8 @@ If a request has neither `idempotencyKey` nor `deployedAt`, the derived key uses
 Required: `service, repo, environment, sha, status`. `service` and `repo` are lowercased and `sha` is normalised to lowercase. `deployedAt` is ISO 8601 with `Z` or an offset and may not be >5 minutes in the future (checked by the server, which owns the clock). Unknown fields → 400.
 Responses: **201** `{ "id": "…", "duplicate": false }` · **200** `{ "id": "…", "duplicate": true }` (same idempotency key; stored record returned, nothing written).
 
+Order of checks: authentication (401), body size (413) and JSON syntax (400) first, then the body schema (400, one `details[]` entry per problem; an unknown field is reported under its own name, a problem with the whole body under `body`), then the 5-minute `deployedAt` limit (400, path `deployedAt`; exactly +5:00 is accepted), then the repository pin (409), then the insert. A service is pinned to the repository of its first event, **whatever that event's status**. Because the pin is checked before the duplicate lookup, a retry that names a different repository is a 409, not a duplicate. A reused `idempotencyKey` with a different payload is still a **duplicate** (200): the stored record wins and the new payload is ignored. When the key is derived, the time is hashed as its parsed instant, so `…00Z`, `…00.000Z` and `+01:00` spellings of one moment are the same deployment. Ingest never calls GitHub.
+
 ## Read endpoints (no auth in v1, ADR-0004)
 
 ### `GET /overview`

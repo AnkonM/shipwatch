@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type {
+  DeploymentEventSchema,
   DeploymentFactSchema,
   DeploymentStatusSchema,
   DiffSummarySchema,
@@ -14,6 +15,8 @@ import type {
 export type Level = z.infer<typeof LevelSchema>;
 export type DeploymentStatus = z.infer<typeof DeploymentStatusSchema>;
 export type DeploymentFact = z.infer<typeof DeploymentFactSchema>;
+/** A parsed POST /deployments body (sha lowercased, service and repo normalised). */
+export type DeploymentEvent = z.infer<typeof DeploymentEventSchema>;
 export type TimelineKind = z.infer<typeof TimelineKindSchema>;
 export type TimelineEntry = z.infer<typeof TimelineEntrySchema>;
 export type PendingCommit = z.infer<typeof PendingCommitSchema>;
