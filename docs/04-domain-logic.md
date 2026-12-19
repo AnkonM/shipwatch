@@ -83,8 +83,8 @@ Boundaries are inclusive. `level` comes from the exact fractional age; `days` is
 `isContained(status): boolean | null` for `compare(base = target commit, head = environment's deployed sha)`: `ahead|identical → true`; `behind|diverged → false`; other → `null`.
 
 ## 6. `suspects.ts`
-`rankSuspects(candidates, { at, windowMinutes, environment, service? }, cfg = DEFAULTS): Suspect[]`
-`candidates` are timeline entries of all services with `service` and `previousSha` attached.
+`rankSuspects(candidates, { at, windowMinutes, environment, service? }, cfg = DEFAULTS): RankedSuspect[]`
+`candidates` (`SuspectCandidate[]`) are timeline entries of all services with `service` and `previousSha` (`null` for the first deploy in an environment) attached. Each eligibility check holds on its own, because the service assembles candidates.
 
 Eligibility: `status = success`, `kind ∈ {deploy, rollback, redeploy}`, environment matches, and `at − window ≤ deployedAt ≤ at` (both ends inclusive).
 Score: `kindWeight × 0.5^(minutesBefore / halfLifeMinutes) × (service matches filter ? 1.5 : 1)`.
