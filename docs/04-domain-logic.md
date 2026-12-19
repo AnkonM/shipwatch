@@ -112,6 +112,9 @@ This is a **heuristic**, not root-cause analysis. README must say so.
 ## 8. Utilities (`sha.ts`)
 `normalizeSha(s)` lowercases and validates 40-hex (throws `Invalid sha: …` on invalid) · `shortSha(s)` first 7 · `isHexPrefix(s)` 7–40 hex, case-insensitive.
 
+## 9. `pagination.ts`
+`pageTimeline(newestFirst, before: { deployedAt, id } | null, limit): { entries, next }` — pages a timeline that is already newest first (`deployedAt` descending, then `id` descending). With a cursor it keeps only entries strictly older than it (earlier time, or the same time and a smaller `id`, compared as text); then takes `limit`. `next` is the cursor of the last entry returned when older entries remain, else `null`. The cursor does not have to point at an entry that still exists. `limit` must be a positive integer (the API allows 1–200). Cases: first page · exact fit and oversized limit (`next` null) · empty list · after the oldest entry (empty) · cursor newer than everything · several entries sharing one timestamp across a page boundary (none skipped or repeated) · text order of ids (`"9"` is newer than `"10"`) · walking the whole list with every page size visits each entry once · input is not changed.
+
 ## Invariants (assert in property-style tests where cheap)
 1. `deriveTimeline` is order-independent.
 2. A failed fact never changes `live`.

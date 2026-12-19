@@ -8,12 +8,14 @@ import { requireApiKey } from "./http/middleware/auth.js";
 import { requestId } from "./http/middleware/requestId.js";
 import { deploymentsRouter } from "./http/routes/deployments.js";
 import { overviewRouter } from "./http/routes/overview.js";
+import { servicesRouter } from "./http/routes/services.js";
 import { healthRouter } from "./http/routes/health.js";
 import type { Logger } from "./logger.js";
 import { createCompareService } from "./services/compare.js";
 import type { MakeDeadline } from "./services/deadline.js";
 import { createIngestService } from "./services/ingest.js";
 import { createOverviewService } from "./services/overview.js";
+import { createServiceDetailService } from "./services/serviceDetail.js";
 import type {
   ApiKeyRepo,
   Clock,
@@ -54,17 +56,20 @@ export function createApp(deps: AppDeps): Express {
     cache: deps.compareCache,
     logger: deps.logger,
   });
-  const overview = createOverviewService({
+  const reads = {
     deploymentsRepo: deps.deploymentsRepo,
     compare,
     clock: deps.clock,
     config: deps.config,
     logger: deps.logger,
     ...(deps.overviewDeadline && { deadline: deps.overviewDeadline }),
-  });
+  };
+  const overview = createOverviewService(reads);
+  const detail = createServiceDetailService(reads);
 
   app.use(API_PREFIX, healthRouter(deps.deploymentsRepo));
   app.use(API_PREFIX, overviewRouter({ overview, logger: deps.logger }));
+  app.use(API_PREFIX, servicesRouter({ detail, logger: deps.logger }));
   app.use(
     API_PREFIX,
     deploymentsRouter({
