@@ -103,7 +103,7 @@ Weekly, grouped to keep noise low: npm (minor+patch grouped, majors separate), g
 ## Git workflow
 - Trunk-based. `main` is always releasable. Branches: `feat/…`, `fix/…`, `docs/…`, `chore/…`.
 - **Conventional Commits** (see AGENTS.md). `scripts/check-commits.sh <base>` runs `scripts/lint-commit-msg.sh` on every non-merge commit in the PR range and fails with the offending commits. The rules (whole subject ≤72 characters, blank line before the body, allowed footers) are in CONTRIBUTING.md; `scripts/test-commit-lint.sh` is their test table.
-- One PR per build-plan task (or tight group). PR description: what/why, how tested, doc impact, Code0 usage note (if any).
+- One PR per build-plan task up to M2, then one PR per group of 2–3 related tasks (one commit per task). PR description: what/why, how tested, doc impact, Code0 usage note (if any).
 - Merge with a **merge commit**. `git log --first-parent main` reads as the project story; per-task commits remain inside.
 - Branch protection on `main` (settings, not code): require PR, require `verify` + `docker` checks, block force-push and deletion. Solo-repo caveat: allow admin bypass only for emergencies and say so.
 - Issues: one per task with the ID from `docs/08` (e.g. `T3.2`); milestones M0–M6; PRs `Closes #n`.

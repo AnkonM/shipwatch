@@ -13,7 +13,7 @@ server/    Express API
   src/repositories/  Mongo access (Mongoose), behind interfaces
   src/gateways/      GitHub client, behind an interface
   src/http/          Routes, middleware, error mapping
-  src/cli/           key:create, key:revoke
+  src/cli/           key:create, key:list, key:revoke
 client/    React + Vite UI (read-only)
 shared/    zod schemas = the API contract (types inferred from them)
 scripts/   seed, report-deploy.sh, smoke.sh, check-commits.sh
@@ -31,6 +31,7 @@ docs/      Specs, ADRs, evidence log
 | `npm run mutate` | Stryker on `server/src/domain` (slow, run on demand) |
 | `npm run seed -- --repo owner/name` | realistic demo data from a real public repo |
 | `npm run key:create -- --label ci` | prints an ingest API key once |
+| `npm run key:list` | lists API keys (id, label, prefix, status), never the key |
 | `npm run smoke` | docker compose end-to-end check |
 
 ## Architecture rules (non-negotiable)
@@ -51,7 +52,7 @@ docs/      Specs, ADRs, evidence log
 - Never weaken or delete a test to make CI pass. If a test is wrong, fix it and say why in the commit body.
 
 ## Git and PR rules
-- Branch from `main`, named `type/task-id-short-name` (see CONTRIBUTING.md). Small PRs, one milestone task each.
+- Branch from `main` (naming in CONTRIBUTING.md). Small PRs: up to M2, one build-plan task each; from M3, one PR per group of 2–3 related tasks in a milestone, with one commit per task.
 - **Conventional Commits** for every commit: `type(scope): imperative summary` (≤72 chars). Types: feat fix docs test refactor chore ci build perf. Enforced by `scripts/check-commits.sh` in CI.
 - PRs are merged with a **merge commit** (keeps atomic task commits, adds "Merge pull request #N", which Shipwatch itself parses).
 - Never commit secrets, `.env`, or real tokens. `.env.example` only.
