@@ -8,6 +8,10 @@ export default defineConfig({
       reporter: ["text-summary", "lcov"],
       include: ["shared/src/**", "server/src/**", "client/src/**"],
       exclude: ["**/*.test.{ts,tsx}", "**/main.{ts,tsx}"],
+      // docs/05 gates. Domain is gated from M1; server and client gates are added in T5.6.
+      thresholds: {
+        "server/src/domain/**": { lines: 95, branches: 90 },
+      },
     },
   },
 });
