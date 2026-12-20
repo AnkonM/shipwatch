@@ -18,6 +18,10 @@ function bodyParserType(err: unknown): string | undefined {
   return typeof err.type === "string" ? err.type : undefined;
 }
 
+function isFrameworkBadRequest(err: unknown): boolean {
+  return typeof err === "object" && err !== null && "status" in err && err.status === 400;
+}
+
 function map(err: unknown): Mapped {
   if (err instanceof AppError) {
     return {
@@ -34,6 +38,10 @@ function map(err: unknown): Mapped {
       message: "Invalid request",
       details: issuesToDetails(err),
     };
+  }
+  // Express itself rejects some requests (e.g. a path with broken percent-encoding) with a 400 error.
+  if (isFrameworkBadRequest(err)) {
+    return { status: 400, code: "VALIDATION_ERROR", message: "Invalid request" };
   }
   const type = bodyParserType(err);
   if (type === "entity.too.large") {

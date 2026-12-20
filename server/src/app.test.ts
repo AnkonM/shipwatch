@@ -1,4 +1,5 @@
 import { ErrorResponseSchema, HealthResponseSchema, ReadyResponseSchema } from "@shipwatch/shared";
+import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { contractAgent, errorOf } from "../test/contract.js";
 import { buildTestApp } from "../test/app.js";
@@ -64,6 +65,22 @@ describe("the API 404", () => {
 
     expect(res.status).toBe(404);
     expect(ErrorResponseSchema.safeParse(res.body).success).toBe(true);
+  });
+});
+
+describe("a path that is not valid percent-encoding", () => {
+  it("answers 400 in the standard shape, not 500", async () => {
+    const res = await request(buildTestApp().app).get("/api/v1/services/%E0%A4%A");
+
+    expect(res.status).toBe(400);
+    expect(errorOf(res).code).toBe("VALIDATION_ERROR");
+  });
+
+  it("is not logged as an unhandled error", async () => {
+    const t = buildTestApp();
+    await request(t.app).get("/api/v1/services/%E0%A4%A");
+
+    expect(t.logText()).not.toContain("unhandled error");
   });
 });
 
