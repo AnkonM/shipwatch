@@ -137,6 +137,33 @@ Current numbers, from a fresh run on `main`:
 
 Coverage says which code ran; the mutation score says whether the tests would notice if that code were wrong. The test rules and fixtures are in [docs/05](docs/05-testing-strategy.md).
 
+## Known limitations
+
+Shipwatch is a v1 and these are the places where it is deliberately simple. Each is a decision, not an oversight.
+
+- **No authentication on reads.** Anyone who can reach the dashboard can see service names, repository names, SHAs and deploy times. Run it on a private network or behind an authenticating proxy ([ADR-0004](docs/adr/0004-unauthenticated-read-api-v1.md)).
+- **Rate limiting is basic.** The limiter is in memory, so each instance counts on its own, and the server does not trust proxy headers: behind a proxy, all clients share one address.
+- **GitHub's unauthenticated rate limit applies** unless `GITHUB_TOKEN` is set (60 requests an hour). Compare results are cached, so this mostly affects a first view of a new pair of environments. A compare that GitHub cannot find is not cached and is asked again on each render.
+- **A service's repository is pinned by its first event.** There is no service registry, so two simultaneous first events for a new service that name different repositories can both be stored. This is accepted for v1 ([ADR-0002](docs/adr/0002-store-facts-derive-state.md)).
+- **Rolling forward to an earlier SHA is labelled a rollback.** Classification looks at SHA history only, not at which commit is an ancestor of which.
+- **History is a 90-day window.** Returning to a version last deployed before the window is labelled a plain deploy, and there is no retention policy for old events ([ADR-0006](docs/adr/0006-bounded-history-for-reads.md)).
+- **Timeline cost grows with deploys.** `deriveTimeline` copies a list for every successful deploy, so cost grows roughly with the square of the deploys per environment inside the window. Fine at demo scale.
+- **PR links come from commit messages** (`(#123)` or `Merge pull request #123`). A rebase-merged commit without a number shows no PR link ([ADR-0005](docs/adr/0005-compare-by-sha-and-cache-forever.md)).
+- **Diffs over 250 commits are truncated.** GitHub's compare returns at most 250 commits; the UI says so instead of paginating.
+- **A MongoDB outage means reads fail** with a 500. There is nothing to show without the data; ingest and reads recover when the connection does.
+- **Not built:** the README badge endpoint, and a changelog view (the `buildChangelog` function exists but nothing calls it). The UI has a single dark theme.
+- **Development-only advisories.** `npm audit` reports 8 advisories (5 moderate, 3 critical) in test and mutation tooling (`mongodb-memory-server`, Stryker and their dependencies). `npm audit --omit=dev` reports none, and the production image installs no development dependencies.
+
+## Next steps
+
+- Read access control (a read token or SSO), the largest gap before a real deployment.
+- Alerts, for example a Slack message when a service goes stale or a deploy fails.
+- Non-deploy events such as configuration, feature-flag or migration notes on the timeline.
+- A Kubernetes poller as a second source of deploy events for teams without a CI step.
+- A retention policy and, if event counts grow, a materialised view instead of deriving on read.
+- A metrics endpoint, and a shared rate-limit store for multi-instance deployments.
+- Expose the changelog and the README badge that already have specs in [docs/01](docs/01-prd.md).
+
 ## Project structure
 
 ```
