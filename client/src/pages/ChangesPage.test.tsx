@@ -69,6 +69,20 @@ describe("ChangesPage form", () => {
 
     expect(await screen.findByText("9fceb02")).toBeVisible();
   });
+
+  it("says why the environment and service lists are empty when the overview failed", async () => {
+    getOverview.mockRejectedValue(new Error("down"));
+    renderWithProviders(<ChangesPage />);
+
+    expect(await screen.findByText(/Couldn't load the environments and services/)).toBeVisible();
+  });
+
+  it("shows no such hint when the overview loaded", async () => {
+    renderWithProviders(<ChangesPage />);
+    await screen.findByRole("option", { name: "web" });
+
+    expect(screen.queryByText(/Couldn't load the environments/)).toBeNull();
+  });
 });
 
 describe("ChangesPage validation", () => {
