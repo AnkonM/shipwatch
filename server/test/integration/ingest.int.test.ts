@@ -58,7 +58,8 @@ beforeAll(async () => {
     gateway: new FakeGitHub(),
     compareCache: new InMemoryCompareCache(),
     clock,
-    config: aConfig(),
+    // These tests fire hundreds of requests from one address; the limiter has its own tests.
+    config: aConfig({ RATE_LIMIT_PER_MIN: "100000" }),
     logger,
   });
 });

@@ -76,7 +76,7 @@ sequenceDiagram
   S-->>H: result
   H-->>CI: 201 created | 200 duplicate | 4xx error
 ```
-The key is checked before the body is read, so a caller without one gets 401 for any body. Rate limiting and helmet headers are not wired yet; they arrive in T5.1. A service is pinned to the repository of its first event. With no registry collection, two simultaneous *first* events for a new service that name different repos can both be stored; this is accepted for v1 (ADR-0002, docs/03 "Known race").
+The key is checked before the body is read, so a caller without one gets 401 for any body. Every response carries helmet's default headers (CSP limited to this origin; `upgrade-insecure-requests` is off because compose serves plain http on localhost), and `/api` is limited per IP to `RATE_LIMIT_PER_MIN` requests a minute, except `/api/v1/health` and `/api/v1/ready`. Trust proxy is off, so behind a proxy all clients share one IP, and the in-memory counter is per instance. A service is pinned to the repository of its first event. With no registry collection, two simultaneous *first* events for a new service that name different repos can both be stored; this is accepted for v1 (ADR-0002, docs/03 "Known race").
 **Overview**
 ```mermaid
 sequenceDiagram
