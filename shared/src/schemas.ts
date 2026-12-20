@@ -25,7 +25,8 @@ export const RepoSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .regex(/^[a-z0-9-]+\/[a-z0-9._-]+$/, "must look like owner/name");
+  // `.` and `..` fit the character set but are path segments, and the name goes into GitHub API paths.
+  .regex(/^[a-z0-9-]+\/(?!\.{1,2}$)[a-z0-9._-]+$/, "must look like owner/name");
 
 /** Accepts any case and normalises to lowercase (docs/05 ingest matrix). */
 export const ShaSchema = z

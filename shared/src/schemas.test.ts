@@ -84,6 +84,8 @@ describe("DeploymentEventSchema (POST /deployments)", () => {
     { name: "a service starting with a dot", field: "service", value: ".api" },
     { name: "a service longer than 63 characters", field: "service", value: "s".repeat(64) },
     { name: "a repo without an owner", field: "repo", value: "shop-api" },
+    { name: "a repo named ..", field: "repo", value: "acme/.." },
+    { name: "a repo named .", field: "repo", value: "acme/." },
     { name: "an unknown status", field: "status", value: "rolled_back" },
     { name: "a version longer than 64 characters", field: "version", value: "v".repeat(65) },
     { name: "a deployedBy longer than 64 characters", field: "deployedBy", value: "d".repeat(65) },
