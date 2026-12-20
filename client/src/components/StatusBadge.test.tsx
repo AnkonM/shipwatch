@@ -4,15 +4,15 @@ import { StatusBadge } from "./StatusBadge.js";
 
 describe("StatusBadge", () => {
   it.each([
-    ["ok", "OK", "✓"],
-    ["warn", "Warning", "▲"],
-    ["stale", "Stale", "■"],
-    ["none", "No data", "–"],
+    ["ok", "OK", "check"],
+    ["warn", "Warning", "arrow-up"],
+    ["stale", "Stale", "alert"],
+    ["none", "No data", "circle-dashed"],
   ] as const)("shows the %s level as text and an icon", (level, text, icon) => {
     const { container } = render(<StatusBadge level={level} />);
 
     expect(screen.getByText(text)).toBeVisible();
-    expect(container.querySelector("[aria-hidden=true]")).toHaveTextContent(icon);
+    expect(container.querySelector("svg[aria-hidden=true]")).toHaveAttribute("data-icon", icon);
   });
 
   it("uses the given text instead of the level's label", () => {
@@ -24,6 +24,6 @@ describe("StatusBadge", () => {
   it("hides the icon from assistive technology so the text is read once", () => {
     const { container } = render(<StatusBadge level="ok" />);
 
-    expect(container.querySelector("[aria-hidden=true]")).not.toBeNull();
+    expect(container.querySelector("svg[aria-hidden=true]")).not.toBeNull();
   });
 });

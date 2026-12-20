@@ -219,7 +219,7 @@ describe("ChangesPage results", () => {
     await submit();
 
     const item = (await screen.findByText("Rollback")).closest("li")!;
-    expect(item).toHaveTextContent("↩");
+    expect(item.querySelector("svg[aria-hidden=true]")).toHaveAttribute("data-icon", "undo");
   });
 
   it("leaves out the commit count when it is not known", async () => {

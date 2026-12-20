@@ -20,7 +20,7 @@ export function ServicePage() {
 
   return (
     <>
-      <div className="page-title-row">
+      <div className="sw-page__head">
         <PageHeading>{name}</PageHeading>
         <RefreshButton
           // The pending list and the timeline describe the same moment, so they refresh together.
@@ -36,23 +36,27 @@ export function ServicePage() {
           // Keyed by service: React reuses this tree when only :name changes, and a cached service
           // shows no loading state to remount it, so the old choice and result would carry over.
           <Fragment key={name}>
-            <p>
-              <a href={`https://github.com/${detail.repo}`}>{detail.repo}</a>
+            <p className="sw-page__sub">
+              <a className="sw-link sw-repo" href={`https://github.com/${detail.repo}`}>
+                {detail.repo}
+              </a>
             </p>
             <LookupBar services={[name]} initialService={name} />
-            <h2>Live now</h2>
-            <div className="cell-row">
+            <h2 className="sw-section">Live now</h2>
+            <div className="sw-env-cards">
               {detail.cells.map((cell) => (
-                <div key={cell.environment} className="cell-card">
-                  <h3>{cell.environment}</h3>
+                <div key={cell.environment} className="sw-glass sw-env-card cell-card">
+                  <h3 className="sw-env-card__name">{cell.environment}</h3>
                   <EnvCell cell={cell} now={now} />
                 </div>
               ))}
             </div>
-            <h2>Waiting to ship</h2>
+            <h2 className="sw-section">Waiting to ship</h2>
             <PendingChanges repo={detail.repo} promotions={detail.promotions} />
-            <h2>Timeline</h2>
-            <Timeline service={name} environments={detail.cells.map((c) => c.environment)} />
+            <h2 className="sw-section">Timeline</h2>
+            <div className="sw-glass sw-panel">
+              <Timeline service={name} environments={detail.cells.map((c) => c.environment)} />
+            </div>
           </Fragment>
         )}
       </QueryView>

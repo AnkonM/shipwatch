@@ -4,6 +4,7 @@ import { ApiError } from "../api/client.js";
 import { getLookup, type LookupParams } from "../api/endpoints.js";
 import { errorMessage } from "../lib/errorMessage.js";
 import { validateLookup, type LookupMode } from "../lib/lookup.js";
+import { Icon } from "./Icon.js";
 import { ErrorState } from "./ErrorState.js";
 import { Loading } from "./Loading.js";
 import { LookupResult } from "./LookupResult.js";
@@ -49,37 +50,46 @@ export function LookupBar({
   const inputLabel = mode === "pr" ? "PR number" : "Commit SHA";
 
   return (
-    <section aria-labelledby="lookup-heading" className="lookup">
-      <h2 id="lookup-heading">Is my change live?</h2>
-      <form onSubmit={submit} noValidate className="lookup-form">
-        <label>
-          Service
-          <select value={service} onChange={(e) => setChosen(e.target.value)}>
-            {services.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+    <section aria-labelledby="lookup-heading" className="sw-glass sw-panel sw-lookup">
+      <h2 id="lookup-heading" className="sw-panel__title">
+        Is my change live?
+      </h2>
+      <form onSubmit={submit} noValidate className="sw-lookup__form">
+        <label className="sw-field">
+          <span className="sw-label">Service</span>
+          <span className="sw-select">
+            <select value={service} onChange={(e) => setChosen(e.target.value)}>
+              {services.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron-down" />
+          </span>
         </label>
-        <label>
-          Look up by
-          <select
-            value={mode}
-            onChange={(e) => {
-              setMode(e.target.value as LookupMode);
-              setValue("");
-              setValidationError(null);
-            }}
-          >
-            <option value="pr">PR number</option>
-            <option value="sha">Commit SHA</option>
-          </select>
+        <label className="sw-field">
+          <span className="sw-label">Look up by</span>
+          <span className="sw-select">
+            <select
+              value={mode}
+              onChange={(e) => {
+                setMode(e.target.value as LookupMode);
+                setValue("");
+                setValidationError(null);
+              }}
+            >
+              <option value="pr">PR number</option>
+              <option value="sha">Commit SHA</option>
+            </select>
+            <Icon name="chevron-down" />
+          </span>
         </label>
-        <label>
-          {inputLabel}
+        <label className="sw-field">
+          <span className="sw-label">{inputLabel}</span>
           <input
             ref={input}
+            className="sw-input"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             aria-invalid={validationError ? true : undefined}
@@ -87,13 +97,19 @@ export function LookupBar({
             autoComplete="off"
           />
         </label>
-        <button type="submit" disabled={lookup.isPending}>
+        <button
+          type="submit"
+          className="sw-btn sw-btn--primary"
+          disabled={lookup.isPending}
+          aria-busy={lookup.isPending || undefined}
+        >
+          {lookup.isPending && <span className="sw-spinner" aria-hidden="true" />}
           Look up
         </button>
       </form>
       {validationError && (
-        <p id={errorId} role="alert" className="field-error">
-          <span aria-hidden="true">✕ </span>
+        <p id={errorId} role="alert" className="sw-error-text">
+          <Icon name="alert" small />
           {validationError}
         </p>
       )}
