@@ -5,15 +5,15 @@ import { UpdatedAt } from "./UpdatedAt.js";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const first = useRef(true);
+  const lastPath = useRef(pathname);
 
   useEffect(() => {
     // Screen-reader and keyboard users get no page load on a client-side navigation, so move
-    // focus to the new heading. Skipped on the first render, or the skip link would be bypassed.
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    // focus to the new heading. Compared with the last path rather than "is this the first
+    // render", because StrictMode runs effects twice and the second run would steal focus from
+    // the skip link on a fresh load.
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
     document.querySelector<HTMLElement>("#main h1")?.focus();
   }, [pathname]);
 
