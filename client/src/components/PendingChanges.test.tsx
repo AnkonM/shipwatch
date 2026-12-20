@@ -26,6 +26,20 @@ describe("PendingChanges", () => {
     );
   });
 
+  it("shows the sha as plain text when the commit url is not a GitHub address", () => {
+    renderPending([
+      {
+        from: "staging",
+        to: "prod",
+        diff: diff.ahead(1),
+        commits: [aCommit({ url: "javascript:alert(1)" })],
+      },
+    ]);
+
+    expect(screen.queryByRole("link", { name: "1111111" })).toBeNull();
+    expect(screen.getByText("1111111")).toBeVisible();
+  });
+
   it("links each pull request to GitHub", () => {
     renderPending();
 
