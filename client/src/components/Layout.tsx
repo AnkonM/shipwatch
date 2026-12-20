@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { BrandMark } from "./Icon.js";
+import { UpdatedAt } from "./UpdatedAt.js";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -34,6 +35,9 @@ export function Layout({ children }: { children: ReactNode }) {
             What changed
           </NavLink>
         </nav>
+        <div className="sw-topbar__end">
+          <UpdatedAt />
+        </div>
       </header>
       <main id="main" tabIndex={-1} className="sw-page">
         {children}

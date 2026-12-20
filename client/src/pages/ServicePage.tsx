@@ -5,6 +5,7 @@ import { useServiceDetail } from "../api/queries.js";
 import { EnvCell } from "../components/EnvCell.js";
 import { LookupBar } from "../components/LookupBar.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { PromotionPipeline } from "../components/PromotionPipeline.js";
 import { PendingChanges } from "../components/PendingChanges.js";
 import { QueryView } from "../components/QueryView.js";
 import { RefreshButton } from "../components/RefreshButton.js";
@@ -52,6 +53,10 @@ export function ServicePage() {
               ))}
             </div>
             <h2 className="sw-section">Waiting to ship</h2>
+            <PromotionPipeline
+              environments={detail.cells.map((c) => c.environment)}
+              promotions={detail.promotions}
+            />
             <PendingChanges repo={detail.repo} promotions={detail.promotions} />
             <h2 className="sw-section">Timeline</h2>
             <div className="sw-glass sw-panel">
