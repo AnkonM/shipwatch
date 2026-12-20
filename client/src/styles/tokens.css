@@ -1,0 +1,64 @@
+/* ShipWatch design tokens (dark, liquid glass). Source of truth for colours, type, space, radius, depth, blur, motion. */
+:root,
+[data-theme="dark"] {
+  --bg: #05060b;
+  --bg-raised: #0c0f1c;
+  --glass-fill: rgba(22, 26, 48, 0.58);
+  --glass-fill-strong: rgba(28, 32, 58, 0.74);
+  --glass-fallback: #121629;
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --line: #222842;
+  --control-border: #646d9c;
+  --ink: #f4f5fb;
+  --ink-muted: #aab0c8;
+  --ink-subtle: #8a91ad;
+  --primary: #5048e5;
+  --primary-hover: #5d55f0;
+  --primary-pressed: #4338ca;
+  --primary-soft: rgba(80, 72, 229, 0.22);
+  --primary-ink: #a8b4ff;
+  --on-primary: #ffffff;
+  --navy: #0f1d4a;
+  --violet: #3b1d7a;
+  --violet-ink: #c4b0ff;
+  --focus: #8ea0ff;
+  --ok: #5ee39a;
+  --ok-soft: rgba(94, 227, 154, 0.14);
+  --warn: #f5c451;
+  --warn-soft: rgba(245, 196, 81, 0.14);
+  --danger: #ff8a8a;
+  --danger-soft: rgba(255, 138, 138, 0.14);
+  --neutral: #b4b9cc;
+  --neutral-soft: rgba(180, 185, 204, 0.12);
+  --unknown: var(--violet-ink);
+  --unknown-soft: rgba(196, 176, 255, 0.12);
+  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 40px rgba(0, 0, 0, 0.45);
+  --shadow-primary: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 20px rgba(80, 72, 229, 0.35);
+  --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --blur-sm: 8px;
+  --blur-md: 20px;
+  --blur-lg: 28px;
+  --font-sans: Inter, "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono:
+    ui-monospace, "Cascadia Code", "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+:root {
+  --dur-fast: 120ms;
+  --dur-med: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

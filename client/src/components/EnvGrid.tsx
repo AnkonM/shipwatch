@@ -5,9 +5,11 @@ import { Promotions } from "./Promotions.js";
 
 export function EnvGrid({ overview, now }: { overview: Overview; now: Date }) {
   return (
-    <div className="table-scroll">
-      <table className="grid">
-        <caption className="sr-only">Live version of each service per environment</caption>
+    <div className="sw-glass sw-grid-wrap">
+      <table className="sw-grid">
+        <caption className="sw-visually-hidden">
+          Live version of each service per environment
+        </caption>
         <thead>
           <tr>
             <th scope="col">Service</th>
@@ -23,14 +25,24 @@ export function EnvGrid({ overview, now }: { overview: Overview; now: Date }) {
           {overview.services.map((service) => (
             <tr key={service.name}>
               <th scope="row">
-                <Link to={`/services/${encodeURIComponent(service.name)}`}>{service.name}</Link>
-                <div className="muted">{service.repo}</div>
+                <Link
+                  className="sw-link sw-svc__name"
+                  to={`/services/${encodeURIComponent(service.name)}`}
+                >
+                  {service.name}
+                </Link>
+                <span className="sw-svc__repo">{service.repo}</span>
               </th>
               {overview.environments.map((env) => {
                 const cell = service.cells.find((c) => c.environment === env);
-                return <td key={env}>{cell && <EnvCell cell={cell} now={now} />}</td>;
+                // data-label feeds the phone layout, where the column header row is gone.
+                return (
+                  <td key={env} data-label={env}>
+                    {cell && <EnvCell cell={cell} now={now} />}
+                  </td>
+                );
               })}
-              <td>
+              <td data-label="Promotions">
                 <Promotions promotions={service.promotions} />
               </td>
             </tr>

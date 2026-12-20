@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
+import { BrandMark } from "./Icon.js";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -20,18 +21,21 @@ export function Layout({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="site-header">
-        <div className="container header-inner">
-          <span className="brand">Shipwatch</span>
-          <nav aria-label="Main">
-            <NavLink to="/" end>
-              Overview
-            </NavLink>
-            <NavLink to="/changes">What changed</NavLink>
-          </nav>
-        </div>
+      <header className="sw-glass sw-glass--strong sw-topbar">
+        <span className="sw-brand">
+          <BrandMark />
+          Shipwatch
+        </span>
+        <nav aria-label="Main" className="sw-tabs">
+          <NavLink to="/" end className="sw-tab">
+            Overview
+          </NavLink>
+          <NavLink to="/changes" className="sw-tab">
+            What changed
+          </NavLink>
+        </nav>
       </header>
-      <main id="main" tabIndex={-1} className="container page">
+      <main id="main" tabIndex={-1} className="sw-page">
         {children}
       </main>
     </>

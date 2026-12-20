@@ -6,7 +6,9 @@ export function NotFoundPage() {
     <>
       <PageHeading>Page not found</PageHeading>
       <p>
-        <Link to="/">Back to the overview</Link>
+        <Link className="sw-link" to="/">
+          Back to the overview
+        </Link>
       </p>
     </>
   );

@@ -10,7 +10,7 @@ export function OverviewPage() {
   const query = useOverview();
   return (
     <>
-      <div className="page-title-row">
+      <div className="sw-page__head">
         <PageHeading>Overview</PageHeading>
         <RefreshButton onRefresh={() => void query.refetch()} refreshing={query.isFetching} />
       </div>

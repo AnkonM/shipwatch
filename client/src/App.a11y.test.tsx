@@ -209,15 +209,11 @@ describe("meaning never rests on colour alone", () => {
     const { container } = renderWithProviders(<App />);
     await screen.findByRole("table");
 
-    const badges = container.querySelectorAll(".badge");
+    const badges = container.querySelectorAll(".sw-badge");
     expect(badges.length).toBeGreaterThan(0);
     for (const badge of badges) {
-      expect(badge.querySelector("[aria-hidden=true]")?.textContent).toBeTruthy();
-      expect(
-        badge.textContent
-          ?.replace(badge.querySelector("[aria-hidden=true]")!.textContent, "")
-          .trim(),
-      ).not.toBe("");
+      expect(badge.querySelector("svg[aria-hidden=true]")).not.toBeNull();
+      expect(badge.textContent?.trim()).not.toBe("");
     }
   });
 
@@ -234,7 +230,7 @@ describe("meaning never rests on colour alone", () => {
     await screen.findByText("Rollback");
 
     for (const kind of container.querySelectorAll(".timeline-kind")) {
-      expect(kind.querySelector("[aria-hidden=true]")?.textContent).toBeTruthy();
+      expect(kind.querySelector("svg[aria-hidden=true]")).not.toBeNull();
     }
     expect(container.querySelectorAll(".timeline-kind")).toHaveLength(3);
   });
@@ -245,6 +241,6 @@ describe("meaning never rests on colour alone", () => {
 
     const alert = await screen.findByRole("alert");
 
-    expect(alert.querySelector("[aria-hidden=true]")).toHaveTextContent("✕");
+    expect(alert.querySelector("svg[aria-hidden=true]")).not.toBeNull();
   });
 });

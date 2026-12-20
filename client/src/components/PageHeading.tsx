@@ -10,7 +10,7 @@ export function PageHeading({ children }: { children: string }) {
   }, [children]);
 
   return (
-    <h1 tabIndex={-1} className="page-heading">
+    <h1 tabIndex={-1} className="sw-display page-heading">
       {children}
     </h1>
   );

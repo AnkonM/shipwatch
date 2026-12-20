@@ -1,4 +1,5 @@
 import type { Level, TimelineKind } from "../api/types.js";
+import type { IconName } from "../components/Icon.js";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -22,17 +23,17 @@ export function shortSha(sha: string): string {
   return sha.slice(0, 7);
 }
 
-/** Text and a symbol per level: the symbol differs, so meaning never rests on colour alone. */
-export function levelPresentation(level: Level): { label: string; icon: string } {
+/** Text and an icon per level: the symbol differs, so meaning never rests on colour alone. */
+export function levelPresentation(level: Level): { label: string; icon: IconName } {
   switch (level) {
     case "ok":
-      return { label: "OK", icon: "✓" };
+      return { label: "OK", icon: "check" };
     case "warn":
-      return { label: "Warning", icon: "▲" };
+      return { label: "Warning", icon: "arrow-up" };
     case "stale":
-      return { label: "Stale", icon: "■" };
+      return { label: "Stale", icon: "alert" };
     case "none":
-      return { label: "No data", icon: "–" };
+      return { label: "No data", icon: "circle-dashed" };
   }
 }
 
@@ -47,15 +48,15 @@ export function datetimeLocalToIso(value: string): string | null {
 }
 
 /** Rollback and failed carry both words and a symbol, so they stand out without colour. */
-export function kindPresentation(kind: TimelineKind): { label: string; icon: string } {
+export function kindPresentation(kind: TimelineKind): { label: string; icon: IconName } {
   switch (kind) {
     case "deploy":
-      return { label: "Deploy", icon: "↑" };
+      return { label: "Deploy", icon: "arrow-up" };
     case "redeploy":
-      return { label: "Redeploy", icon: "↻" };
+      return { label: "Redeploy", icon: "refresh" };
     case "rollback":
-      return { label: "Rollback", icon: "↩" };
+      return { label: "Rollback", icon: "undo" };
     case "failed":
-      return { label: "Failed", icon: "✕" };
+      return { label: "Failed", icon: "alert" };
   }
 }

@@ -37,17 +37,17 @@ describe("Timeline", () => {
   });
 
   it.each([
-    ["deploy", "Deploy", "↑"],
-    ["redeploy", "Redeploy", "↻"],
-    ["rollback", "Rollback", "↩"],
-    ["failed", "Failed", "✕"],
+    ["deploy", "Deploy", "arrow-up"],
+    ["redeploy", "Redeploy", "refresh"],
+    ["rollback", "Rollback", "undo"],
+    ["failed", "Failed", "alert"],
   ] as const)("marks a %s entry with the word and an icon", async (kind, label, icon) => {
     getTimeline.mockResolvedValue({ entries: [anEntry({ kind })], nextBefore: null });
     renderTimeline();
 
     const item = (await screen.findByText(label)).closest("li")!;
 
-    expect(item).toHaveTextContent(icon);
+    expect(item.querySelector("svg[aria-hidden=true]")).toHaveAttribute("data-icon", icon);
   });
 
   it("asks for all environments at first", async () => {
