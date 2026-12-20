@@ -39,16 +39,17 @@ function map(err: unknown): Mapped {
       details: issuesToDetails(err),
     };
   }
-  // Express itself rejects some requests (e.g. a path with broken percent-encoding) with a 400 error.
-  if (isFrameworkBadRequest(err)) {
-    return { status: 400, code: "VALIDATION_ERROR", message: "Invalid request" };
-  }
   const type = bodyParserType(err);
   if (type === "entity.too.large") {
     return { status: 413, code: "PAYLOAD_TOO_LARGE", message: "Request body is too large" };
   }
   if (type !== undefined && type.startsWith("entity.")) {
     return { status: 400, code: "VALIDATION_ERROR", message: "Request body is not valid JSON" };
+  }
+  // Express itself rejects some requests (e.g. a path with broken percent-encoding) with a 400.
+  // After the body-parser checks, which are 400s with a more specific message.
+  if (isFrameworkBadRequest(err)) {
+    return { status: 400, code: "VALIDATION_ERROR", message: "Invalid request" };
   }
   return INTERNAL;
 }
