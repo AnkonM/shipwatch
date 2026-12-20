@@ -1,0 +1,175 @@
+# Shipwatch
+
+See which version of every service is live in each environment, what's waiting to ship, and what changed before an incident.
+
+[![CI](https://github.com/AnkonM/shipwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/AnkonM/shipwatch/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+![The Shipwatch overview: one row per service with the live version, deploy age and promotion status in dev, staging and prod](docs/images/overview.png)
+
+![A 30-second walkthrough: the overview, a service with its pending commits and timeline, a "is my change live?" lookup, and the "What changed" suspects view](docs/images/demo.gif)
+
+## Why
+
+Small teams struggle to answer three everyday questions quickly: **Is my fix live? What is waiting on staging? What changed right before things broke?** The answers are scattered across CI logs, GitHub and chat. Shipwatch keeps one record of every deploy your CI reports and answers those questions on one read-only page.
+
+| Who | Asks |
+|---|---|
+| Developer | Is my PR live? |
+| QA or product | What is on staging that I should test? |
+| On-call engineer | What changed before 14:05? |
+| Release manager | What ships if we promote staging to prod? |
+
+## Features
+
+- **Environment grid.** Live version, deploy time and deployer per service and environment, in the order you configure. A failed deploy never replaces the live version; it shows as "last attempt failed".
+- **Pending changes.** For each step of the pipeline (dev to staging, staging to prod), the commits waiting to ship, with PR links where the commit message names one.
+- **Staleness.** Age badges for pre-production environments and "N ahead" badges for promotions. Badges use text and an icon, never colour alone.
+- **Is my change live?** Enter a PR number or commit SHA; each environment answers yes, no or unknown.
+- **What changed?** Enter an incident time and see the deploys just before it, ranked by a documented score. It is a ranking heuristic, not root-cause analysis.
+- **Timeline.** Every event for a service, labelled deploy, redeploy, rollback or failed.
+- **Safe ingest.** Duplicates and retries store one fact, out-of-order events cannot corrupt state, and a GitHub outage never loses a deploy.
+
+| Service page: live versions and pending commits | Lookup: is a commit live? |
+|---|---|
+| ![A service page listing the live version in each environment and the commits waiting between dev and staging and between staging and prod](docs/images/service.png) | ![A lookup result for a commit SHA: yes in dev, no in staging and prod, with the version live in each](docs/images/lookup.png) |
+
+| Timeline with a rollback | What changed? |
+|---|---|
+| ![A service timeline showing a failed deploy, deploys and a rollback in staging, newest first](docs/images/timeline.png) | ![The What changed page listing one ranked suspect: an api deploy to prod 60 minutes before the incident time](docs/images/changes.png) |
+
+<img src="docs/images/mobile-overview.png" width="260" alt="The overview on a phone: services stacked as cards with their environments listed under each">
+
+## Quick start
+
+You need Docker. Optionally set `GITHUB_TOKEN` in your shell to raise GitHub's rate limit while seeding.
+
+```bash
+git clone https://github.com/AnkonM/shipwatch && cd shipwatch
+docker compose up --build -d
+docker compose exec app node server/dist/cli/keyCreate.js --label demo
+docker compose exec -e GITHUB_TOKEN app node server/dist/cli/seed.js --repo AnkonM/shipwatch --yes
+```
+
+Then open http://localhost:8080. The key command prints an API key once; keep it for the next section. The seed command writes 28 demo events for three services (`api`, `web`, `worker`) using the real commits of a public repository, so the "waiting to ship" lists are real.
+
+## Report a deploy from CI
+
+Your pipeline tells Shipwatch after each deploy. `scripts/report-deploy.sh` does it with `curl` and `jq`:
+
+```bash
+SHIPWATCH_URL=http://localhost:8080 SHIPWATCH_API_KEY=sw_... \
+SERVICE=api REPO=owner/name ENVIRONMENT=staging SHA=$(git rev-parse HEAD) \
+bash scripts/report-deploy.sh
+```
+
+A GitHub Actions step, after the deploy itself succeeded (use `if: failure()` with `STATUS: failed` to report a failed deploy):
+
+```yaml
+- name: Report deploy to Shipwatch
+  env:
+    SHIPWATCH_URL: ${{ vars.SHIPWATCH_URL }}
+    SHIPWATCH_API_KEY: ${{ secrets.SHIPWATCH_API_KEY }}
+    SERVICE: api
+    REPO: ${{ github.repository }}
+    ENVIRONMENT: staging
+    SHA: ${{ github.sha }}
+  run: bash scripts/report-deploy.sh
+```
+
+Retries are safe: the script fixes the deploy time and derives an idempotency key from the run, so the same run reports the same fact once. The full request and response shapes are in [docs/03](docs/03-data-model-and-api.md).
+
+## Architecture
+
+One repository, three npm workspaces (`server`, `client`, `shared`) and one production container. The Express server also serves the built React app, so a running system is two pieces: the app and MongoDB.
+
+```mermaid
+flowchart LR
+  CI[CI pipeline<br/>report-deploy.sh] -->|POST /api/v1/deployments<br/>x-api-key| API
+  subgraph app[Shipwatch container]
+    UI[React SPA<br/>static files] --- API[Express API]
+  end
+  Browser --> UI
+  Browser -->|GET /api/v1/*| API
+  API --> DB[(MongoDB)]
+  API -->|compare, PR lookup<br/>read-only, cached| GH[GitHub REST API]
+```
+
+Inside the server, calls only go downward, and the domain logic is pure functions with no I/O:
+
+```mermaid
+flowchart TB
+  http[http: routes + middleware<br/>zod parse, auth, error mapping] --> svc[services: use-cases]
+  svc --> dom[domain: pure functions]
+  svc --> repo[repositories: Mongoose]
+  svc --> gw[gateways: GitHub]
+  repo -. implements .-> ri[(interfaces in services/ports.ts)]
+  gw -. implements .-> ri
+```
+
+Services reach MongoDB and GitHub only through interfaces, which is why almost everything is tested with in-memory fakes. The request and response shapes are zod schemas in `shared/`, used by the server to validate and by the client to parse. More detail, including the ingest and overview sequence diagrams, is in [docs/02](docs/02-architecture.md).
+
+## Design decisions and trade-offs
+
+- **Store facts, derive state.** Deploy events are immutable; "what is live" and "was this a rollback" are computed on read, so late or duplicate events cannot corrupt anything. Cost: each read processes recent events. [ADR-0002](docs/adr/0002-store-facts-derive-state.md)
+- **Ingest never calls GitHub.** CI pushes a small event to the API; only reads consult GitHub, to explain what sits between two commits. A GitHub outage cannot lose a deploy. [ADR-0001](docs/adr/0001-push-based-ingest.md)
+- **Compare by SHA and cache forever.** Commits are immutable, so a compare result for a pair of full SHAs never changes and is cached without expiry; errors are never cached. PR numbers come from commit messages, which saves a GitHub call per commit. [ADR-0005](docs/adr/0005-compare-by-sha-and-cache-forever.md)
+- **Degrade, don't fail.** If GitHub is down or rate-limited, the overview still renders with the diff fields marked `unavailable`. [docs/02](docs/02-architecture.md#resilience-principles)
+- **Bounded history.** Reads look back 90 days, plus each environment's latest success, so live state is always right and reads stay cheap. [ADR-0006](docs/adr/0006-bounded-history-for-reads.md)
+- **One shared contract package.** `shared/` holds only the zod schemas and the types inferred from them. [ADR-0003](docs/adr/0003-monorepo-with-shared-contract.md)
+- **Unauthenticated reads in v1.** Ingest needs an API key (only its SHA-256 hash is stored); the dashboard does not. Run it on a private network or behind a proxy that adds authentication. [ADR-0004](docs/adr/0004-unauthenticated-read-api-v1.md)
+
+## Testing
+
+Most of the logic lives in pure functions, so most of the tests are fast unit tests; a smaller set of API tests runs against a real MongoDB; one end-to-end smoke test runs the whole stack in Docker Compose. No test touches the real network: GitHub is faked behind its interface or replaced by recorded fixtures.
+
+| Layer | What it checks | Run it |
+|---|---|---|
+| Unit (domain, services, client) | pure logic, tables of cases, permutation checks on event order, components in jsdom | `npm run test:unit` |
+| Integration | the HTTP API end to end with a real MongoDB (in-memory server locally, a service container in CI) | `npm run test:int` |
+| Smoke | `docker compose up`, create a key, report deploys with `report-deploy.sh`, read the overview | `npm run smoke` |
+
+Current numbers, from a fresh run on `main`:
+
+- **1,183 tests** in 77 files (1,084 unit, 99 integration), all passing.
+- **Coverage** (lines / branches): server domain 100% / 98.1%, rest of the server 93.1% / 87.8%, client 99.7% / 98.9%, shared 100%. CI fails below these gates: domain 95 / 90, server 85 / 75, client 70 / 60.
+- **Mutation score: 97.05%** on `server/src/domain` (395 mutants killed, 12 survived), measured with Stryker. Run `npm run mutate` to reproduce it; it takes under a minute.
+
+Coverage says which code ran; the mutation score says whether the tests would notice if that code were wrong. The test rules and fixtures are in [docs/05](docs/05-testing-strategy.md).
+
+## Project structure
+
+```
+server/    Express API
+  src/domain/        pure logic (no I/O); most tests live here
+  src/services/      use-cases: orchestrate repositories, gateways and domain
+  src/repositories/  Mongo access (Mongoose), behind interfaces
+  src/gateways/      GitHub client, behind an interface
+  src/http/          routes, middleware, error mapping
+  src/cli/           key:create, key:list, key:revoke, seed
+client/    React + Vite UI (read-only)
+shared/    zod schemas = the API contract (types inferred from them)
+scripts/   report-deploy.sh, smoke.sh, check-commits.sh
+docs/      specs, ADRs, evidence log
+```
+
+## Development
+
+Node 22 and Docker (the integration tests use an in-memory MongoDB). Copy `.env.example` to `.env` to change settings; every variable is validated at boot.
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | server (8080) and client (5173, proxies `/api`) |
+| `npm run lint` / `npm run typecheck` | ESLint and Prettier check / `tsc -b` |
+| `npm test` | unit and integration tests, all workspaces |
+| `npm run test:coverage` | tests with the coverage gates |
+| `npm run mutate` | mutation testing of `server/src/domain` (slow) |
+| `npm run seed -- --repo owner/name --yes` | demo data from a public repo |
+| `npm run key:create -- --label ci` | create an ingest API key (shown once) |
+| `npm run smoke` | end-to-end check with Docker Compose |
+
+Commits follow [Conventional Commits](CONTRIBUTING.md), are checked in CI, and carry no AI trailers. AI assistance is disclosed in the "AI development experience" section instead. Branching, pull requests and the rules for contributors, human or automated, are in [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). The specs behind the code are in [docs/](docs/).
+
+## License
+
+[MIT](LICENSE)
