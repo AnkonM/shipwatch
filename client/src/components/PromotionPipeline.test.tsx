@@ -27,6 +27,24 @@ describe("PromotionPipeline", () => {
     expect(bars[1]).toHaveClass("sw-pipe__bar--warn");
   });
 
+  it("keeps the bar solid when the diff is unavailable, since it is not over the limit", () => {
+    const { container } = render(
+      <PromotionPipeline
+        environments={ENVS}
+        promotions={[
+          {
+            from: "dev",
+            to: "staging",
+            diff: { state: "unavailable", level: "none" },
+            commits: [],
+          },
+        ]}
+      />,
+    );
+
+    expect(container.querySelector(".sw-pipe__bar--warn")).toBeNull();
+  });
+
   it("shows the count above a bar that has commits waiting", () => {
     render(
       <PromotionPipeline

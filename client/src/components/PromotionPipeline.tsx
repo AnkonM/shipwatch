@@ -10,6 +10,11 @@ function limitWords(level: Promotion["diff"]["level"]): string {
   return "over the limit";
 }
 
+/** Dashed only when flagged over the limit; an unknown or unavailable diff is not "over". */
+function isOver(promotion: Promotion | undefined): boolean {
+  return promotion?.diff.level === "warn" || promotion?.diff.level === "stale";
+}
+
 /**
  * The route a change takes: one node per environment, a bar between neighbours. Solid green when
  * what waits is within its limit, dashed amber when it is over, so the state shows without text.
@@ -46,7 +51,7 @@ export function PromotionPipeline({
               {next && (
                 <div className="sw-pipe__seg">
                   <span
-                    className={`sw-pipe__bar${promotion && promotion.diff.level !== "ok" ? " sw-pipe__bar--warn" : ""}`}
+                    className={`sw-pipe__bar${isOver(promotion) ? " sw-pipe__bar--warn" : ""}`}
                   />
                   {/* Only a count fits above a bar; longer states are in the label and the panels below. */}
                   {promotion?.diff.state === "ahead" && (
