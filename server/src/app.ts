@@ -89,7 +89,12 @@ export function createApp(deps: AppDeps): Express {
   const changes = createChangesService(reads);
 
   app.use(API_PREFIX, apiRateLimit(deps.config.rateLimitPerMin));
-  app.post(`${API_PREFIX}/deployments`, ingestFailureLimit(deps.config.rateLimitPerMin));
+  const auth = requireApiKey({
+    apiKeyRepo: deps.apiKeyRepo,
+    clock: deps.clock,
+    logger: deps.logger,
+  });
+  app.post(`${API_PREFIX}/deployments`, ingestFailureLimit(deps.config.rateLimitPerMin, auth));
   app.use(API_PREFIX, healthRouter(deps.deploymentsRepo));
   app.use(API_PREFIX, overviewRouter({ overview, logger: deps.logger }));
   app.use(API_PREFIX, servicesRouter({ detail, logger: deps.logger }));
@@ -99,11 +104,7 @@ export function createApp(deps: AppDeps): Express {
     API_PREFIX,
     deploymentsRouter({
       ingest: createIngestService(deps),
-      auth: requireApiKey({
-        apiKeyRepo: deps.apiKeyRepo,
-        clock: deps.clock,
-        logger: deps.logger,
-      }),
+      auth,
     }),
   );
 

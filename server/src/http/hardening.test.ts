@@ -109,6 +109,25 @@ describe("rate limiting", () => {
     expect(errorOf(res).code).toBe("RATE_LIMITED");
   });
 
+  it("still accepts a valid deploy from an address that has used up its failure budget", async () => {
+    const t = limited();
+    const key = await t.issueKey();
+    for (let i = 0; i < 4; i++) await request(t.app).post("/api/v1/deployments").send({});
+
+    const res = await request(t.app)
+      .post("/api/v1/deployments")
+      .set("x-api-key", key)
+      .send({
+        service: "api",
+        repo: "acme/shop-api",
+        environment: "dev",
+        sha: "a".repeat(40),
+        status: "success",
+      });
+
+    expect(res.status).toBe(201);
+  });
+
   it("never throttles ingest requests that succeed", async () => {
     const t = limited();
     const key = await t.issueKey();
