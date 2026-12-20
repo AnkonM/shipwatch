@@ -189,8 +189,21 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 **Findings ledger on `main`:**
 | ID | Finding | Severity | How I verified | Verdict (confirmed / false positive / won't fix) | Reason | Fix commit | Regression test |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
-**Precision:** confirmed ___ / total ___ · **Unique to Code0 vs `npm audit`/other tools:** ___
+| 1 | Keys not scoped to a service or repo | High | Code read | Won't fix | Single-team v1; scoping changes the data model | | |
+| 2 | Read routes unauthenticated | High | Code read | Won't fix | Deliberate (ADR-0004) | | |
+| 3 | Idempotency keys are global | Medium | Code read | Won't fix | Documented in docs/03; needs a valid key | | |
+| 4 | Failed ingest attempts unthrottled | Medium | Test: repeated keyless posts all 401 | Confirmed | Caused by the ingest exemption added in #88 | 285da96 | hardening.test.ts (2 tests) |
+| 5 | `/lookup` GitHub calls uncached | Medium | Code read | Won't fix | Per-IP limit and 4-call cap exist; cache is v2 | | |
+| 6 | `owner/..` accepted as a repo | Low | `RepoSchema.safeParse` returned true | Confirmed | | fee52f3 | schemas.test.ts (2 rows) |
+| 7 | 409 names the pinned repo | Low | Code read | Won't fix | The key holder already reports that service | | |
+| 8 | Broken percent-encoding gives 500 | Low | Repro: HTTP 500 plus one error log | Confirmed | | 9464dcf | app.test.ts (2 tests) |
+| 9 | Mongo has no credentials in compose | Low | Code read | Won't fix | Port not published; demo stack | | |
+| 10 | Key visible in curl arguments | Low | Code read | Won't fix | Ephemeral single-tenant CI runners | | |
+| 11 | Raw errors reach the log | Low | `error.test.ts` expects it | False positive | Deliberate, no exploit shown | | |
+| 12 | `trust proxy` off | Low | Code read | Won't fix | Documented in docs/02; a blind setting allows spoofing | | |
+| G | gitleaks `generic-api-key` at the evidence log | Info | Inspected the match | False positive | It matched the canary SHA-256, a hash | | |
+**Cross-checks:** `npm audit --omit=dev --audit-level=high` 0 vulnerabilities · hadolint clean · gitleaks (105 commits, run through `docker cp` because the daemon cannot see the host mount) 1 match, a false positive.
+**Counts:** 13 items (12 Code0, 1 gitleaks); 3 confirmed, 2 false positives, 8 won't fix. Code0 precision 3/12 = 25% of its findings were real defects; 9 of 12 pointed at real properties of the code that are documented or accepted choices. Regression tests added: 6 (2 + 2 + 2). Fix commits: 3.
 **Outcome:**
 
 ## Use 4 — PR gate (PR Reviewer + 📐 Spec Keeper)
