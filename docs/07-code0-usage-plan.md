@@ -53,6 +53,8 @@ Spend Code0 requests where value is highest (the four uses below). Do routine sc
 **Baseline:** S0 and coverage before. **Independent verification:** each accepted test must kill ≥1 previously surviving mutant *or* protect a documented edge; confirm by re-running Stryker, not by trusting the test's comment. **Fallback if Stryker+Vitest is unstable:** manual mutation sample of 15 lines (docs/05).
 **Evidence:** S0 → S1 (per file), surviving mutants killed, tests proposed/accepted/edited/rejected with reasons, coverage delta, any real bug found in your implementation, Stryker summary table.
 
+Use 2 client round: not run.
+
 ## Use 3 — Security Reviewer audit measured against planted defects
 **Why high-value:** security is the repo's credibility theme (CI hardening, key handling) and a real audit beats a checklist. Measuring against known defects gives an honest **recall** number, and triaging real findings gives **precision**.
 
