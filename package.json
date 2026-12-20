@@ -29,7 +29,7 @@
     "key:create": "tsx server/src/cli/keyCreate.ts",
     "key:list": "tsx server/src/cli/keyList.ts",
     "key:revoke": "tsx server/src/cli/keyRevoke.ts",
-    "smoke": "node scripts/not-yet.mjs smoke T5.3"
+    "smoke": "bash scripts/smoke.sh"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

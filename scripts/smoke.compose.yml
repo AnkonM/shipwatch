@@ -1,0 +1,6 @@
+# Used only by scripts/smoke.sh, on top of docker-compose.yml. A different host port, so the
+# smoke test can run while a dev stack holds 8080.
+services:
+  app:
+    ports: !override
+      - "${SMOKE_PORT:-18080}:8080"
