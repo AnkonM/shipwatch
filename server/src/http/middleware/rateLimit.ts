@@ -6,6 +6,12 @@ import { AppError } from "../../errors.js";
 const EXEMPT_PATHS = new Set(["/health", "/ready"]);
 
 /**
+ * Deploy ingest is exempt: CI runners often share one address, and a 429 that outlasts the
+ * script's retries would lose a deploy event (AGENTS.md rule 3). It stays behind the API key.
+ */
+const isIngest = (method: string, path: string) => method === "POST" && path === "/deployments";
+
+/**
  * Per-IP limit for everything it is mounted on (the API). The counter lives in this process, so
  * with several instances each keeps its own; see docs/02.
  */
@@ -14,7 +20,7 @@ export function apiRateLimit(perMinute: number): RequestHandler {
     windowMs: 60_000,
     limit: perMinute,
     // Mounted on the API prefix, so the path here is relative to it.
-    skip: (req) => EXEMPT_PATHS.has(req.path),
+    skip: (req) => EXEMPT_PATHS.has(req.path) || isIngest(req.method, req.path),
     standardHeaders: true,
     legacyHeaders: false,
     // Goes through the error handler so the body is the docs/03 shape.

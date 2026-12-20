@@ -89,7 +89,23 @@ describe("rate limiting", () => {
   it("tells the caller its budget in RateLimit headers", async () => {
     const res = await request(limited().app).get("/api/v1/overview");
 
-    expect(res.headers["ratelimit"] ?? res.headers["ratelimit-limit"]).toBeDefined();
+    expect(res.headers["ratelimit-limit"]).toBe("3");
+  });
+
+  it("never limits deploy ingest, so a busy shared CI address cannot lose a deploy event", async () => {
+    const { app } = limited();
+    for (let i = 0; i < 6; i++) await request(app).post("/api/v1/deployments").send({});
+
+    const res = await request(app).post("/api/v1/deployments").send({});
+
+    expect(res.status).toBe(401);
+  });
+
+  it("does not count ingest against the budget of read routes", async () => {
+    const { app } = limited();
+    for (let i = 0; i < 6; i++) await request(app).post("/api/v1/deployments").send({});
+
+    expect((await request(app).get("/api/v1/overview")).status).not.toBe(429);
   });
 
   it("does not limit the client page", async () => {
