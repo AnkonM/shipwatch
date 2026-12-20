@@ -4,7 +4,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App.js";
 import { createQueryClient } from "./lib/queryClient.js";
-import "./styles.css";
+// Order matters: tokens define the variables the component styles and the app layer read.
+import "./styles/tokens.css";
+import "./styles/components.css";
+import "./styles/app.css";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("index.html is missing the #root element");

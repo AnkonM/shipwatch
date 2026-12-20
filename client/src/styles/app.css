@@ -1,0 +1,405 @@
+/* App layer: what the app needs beyond the reference component sheet (components.css).
+   Tokens come from tokens.css, which is loaded first. */
+
+html {
+  color-scheme: dark;
+}
+
+/* Page title: the handoff's "display" step. */
+.page-heading {
+  margin: 0;
+}
+.page-heading:focus {
+  outline: none;
+}
+.page-heading:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.sw-page:focus {
+  outline: none;
+}
+.sw-page > * {
+  min-width: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -4rem;
+  z-index: 20;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--glass-fallback);
+  color: var(--ink);
+  border: 2px solid var(--focus);
+}
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+.sw-section {
+  margin: var(--space-2) 0 calc(-1 * var(--space-2));
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.sw-repo {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+}
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+code {
+  font-family: var(--font-mono);
+}
+
+/* Tabs and brand in the top bar */
+.sw-tab:focus-visible {
+  outline-offset: 0;
+}
+.sw-brand {
+  white-space: nowrap;
+}
+
+/* Forms: wrap by available width rather than by a fixed column count. */
+.sw-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+.sw-lookup {
+  display: block;
+}
+.sw-error-text {
+  margin-top: var(--space-3);
+}
+.sw-form ~ .sw-error-text {
+  margin-top: 0;
+}
+.sw-input[type="datetime-local"] {
+  color-scheme: dark;
+}
+.sw-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+/* Tiles of data inside a glass panel use hairlines, never nested glass. */
+.sw-glass .sw-glass {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* Env cells */
+.sw-env p {
+  margin: 0;
+}
+.sw-env--empty {
+  padding: 0;
+  border: 0;
+}
+.sw-env--empty .sw-env__badges {
+  margin-top: 0;
+}
+.sw-env__note .sw-sha--plain {
+  font-size: 12px;
+}
+
+/* Promotions */
+.sw-promo__item {
+  align-items: start;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.sw-promo__item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.sw-promo__note {
+  grid-column: 1 / -1;
+}
+
+/* Service page */
+.sw-page__sub {
+  margin: 0;
+}
+.sw-env-card {
+  gap: var(--space-2);
+}
+.sw-env-card .sw-env__version {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.sw-env-card .sw-env__head {
+  align-items: baseline;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+.sw-env-card__name {
+  margin: 0;
+}
+.promotion__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sw-commits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sw-commit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.sw-commit .sw-sha {
+  text-decoration: none;
+}
+.promotion > p {
+  margin: var(--space-2) 0 0;
+}
+
+/* Timeline */
+.sw-timeline-filter {
+  max-width: 260px;
+  margin-bottom: var(--space-4);
+}
+.sw-timeline-wrap > .sw-btn {
+  margin-top: var(--space-4);
+}
+.sw-tl__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sw-tl__kind .sw-icon {
+  color: var(--primary-ink);
+}
+.sw-tl__dot:not(.sw-tl__dot--danger)::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sw-tl__dot--danger::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.timeline-rollback .sw-tl__dot {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.timeline-deploy .sw-tl__dot,
+.timeline-redeploy .sw-tl__dot {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+/* What changed: ranked suspects */
+.sw-suspects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.sw-suspect {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.sw-suspect:last-child {
+  border-bottom: 0;
+}
+.sw-suspect p {
+  margin: 0;
+}
+.sw-suspect__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 4px !important;
+}
+.sw-suspect__rank {
+  font-size: 16px;
+}
+
+/* States */
+.sw-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.sw-skel--wide {
+  width: 60%;
+  height: 16px;
+}
+.sw-skel--short {
+  width: 35%;
+}
+.sw-state--error {
+  border-color: rgba(255, 138, 138, 0.35);
+}
+.sw-state__icon--danger {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: rgba(255, 138, 138, 0.35);
+}
+
+/* Disabled button keeps the glass look but must still be obviously inert. */
+.sw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Phone: tabs drop under the bar, the table turns into one glass card per service. */
+@media (max-width: 720px) {
+  .sw-topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 56px;
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+    row-gap: var(--space-2);
+  }
+  .sw-tabs {
+    order: 3;
+    width: 100%;
+  }
+  .sw-tab {
+    flex: 1;
+    text-align: center;
+    min-height: 40px;
+    display: grid;
+    place-items: center;
+  }
+  .sw-page__head .sw-btn {
+    min-height: 40px;
+  }
+  .sw-display {
+    font-size: 26px;
+    line-height: 32px;
+  }
+  .sw-lookup__form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sw-btn,
+  .sw-input,
+  .sw-select select {
+    min-height: 40px;
+  }
+  .sw-suspect {
+    padding: var(--space-4);
+  }
+  .sw-promo__item {
+    grid-template-columns: 1fr;
+  }
+  .sw-promo__item .sw-badge {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+
+  .sw-grid-wrap {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    overflow: visible;
+  }
+  .sw-grid,
+  .sw-grid tbody,
+  .sw-grid tr,
+  .sw-grid th,
+  .sw-grid td {
+    display: block;
+    min-width: 0;
+  }
+  .sw-grid {
+    min-width: 0;
+  }
+  .sw-grid thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .sw-grid tbody tr {
+    margin-bottom: var(--space-4);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    background: var(--glass-fallback);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-glass);
+  }
+  .sw-grid tbody tr:hover {
+    background: var(--glass-fallback);
+  }
+  .sw-grid tbody th,
+  .sw-grid td {
+    padding: 0;
+    border: 0;
+  }
+  .sw-grid td {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
+  }
+  .sw-grid td::before {
+    content: attr(data-label);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    padding-top: 1px;
+    overflow-wrap: anywhere;
+  }
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 720px) {
+    .sw-grid tbody tr {
+      background: var(--glass-fill);
+      -webkit-backdrop-filter: blur(var(--blur-md)) saturate(150%);
+      backdrop-filter: blur(var(--blur-md)) saturate(150%);
+    }
+    .sw-grid tbody tr:hover {
+      background: var(--glass-fill);
+    }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sw-grid tbody tr,
+  .sw-grid tbody tr:hover {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.sw-select {
+  display: block;
+}
