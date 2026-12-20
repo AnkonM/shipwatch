@@ -403,3 +403,31 @@ code {
 .sw-select {
   display: block;
 }
+
+/* Promotion pipeline: nodes and bars alternate; the bar stretches to fill the row. */
+.sw-pipe__part {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+}
+.sw-pipe__part:not(:last-child) {
+  flex: 1 1 0;
+}
+.sw-pipe__seg {
+  flex: 1;
+}
+.sw-updated {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .sw-pipe__seg {
+    min-width: 32px;
+    margin-inline: 4px;
+  }
+  .sw-pipe__node {
+    min-width: 0;
+  }
+  .sw-updated {
+    display: none;
+  }
+}
