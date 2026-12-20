@@ -76,6 +76,7 @@ Real Mongo: unique `idempotencyKey` violation maps to a typed `DuplicateError`; 
 ## Mutation testing (evidence for docs/07, Usage 2)
 - `stryker.config.json`: `testRunner: "vitest"`, `mutate: ["server/src/domain/**/*.ts", "!**/*.test.ts"]`, `reporters: ["html","json","clear-text"]`, thresholds `{ high: 85, low: 70, break: null }`.
 - Command: `npm run mutate`. Reports in `reports/mutation/` (gitignored); paste the summary table into the evidence log.
+- Reading the result: the terminal prints a per-file table (`% score`, `# killed`, `# survived`, `# timeout`, `# no cov`). **Killed** means a test failed on the mutant (good); **survived** means every test still passed, so either a test is missing or the mutant is equivalent (the code means the same thing); **no cov** means no test runs that line. The score is killed (plus timeouts) divided by all counted mutants. Open `reports/mutation/index.html` to see each survivor on its line, and `reports/mutation/mutation.json` for the raw data. For every survivor, write a test that kills it or note why it is equivalent; the run takes minutes, so run it on demand, not on every change.
 - Known edge: Vitest runner support is less mature than Jest's. If it is unstable, fall back to a **manual mutation sample**: pick 15 lines in domain code, flip operators or boundaries by hand (`>=`→`>`, `0.5`→`0.6`), run the suite, record caught/missed. Say which method was used.
 
 ## Pull request checklist (tests)

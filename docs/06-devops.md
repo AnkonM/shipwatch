@@ -131,6 +131,23 @@ payload=$(jq -n --arg service "$SERVICE" --arg repo "$REPO" --arg environment "$
 curl --fail-with-body -sS --retry 3 -X POST "$SHIPWATCH_URL/api/v1/deployments" \
   -H "content-type: application/json" -H "x-api-key: $SHIPWATCH_API_KEY" -d "$payload"
 ```
+### Using `report-deploy.sh`
+Required variables: `SHIPWATCH_URL`, `SHIPWATCH_API_KEY`, `SERVICE`, `REPO` (`owner/name`), `ENVIRONMENT`, `SHA`. Optional: `STATUS` (default `success`), `DEPLOYED_AT` (ISO time, default now in UTC; fixed once per run so retries are the same fact), `DEPLOYED_BY` (default `GITHUB_ACTOR`), `IDEMPOTENCY_KEY` (default `${GITHUB_RUN_ID}-${SERVICE}-${ENVIRONMENT}` when `GITHUB_RUN_ID` is set). It needs `bash`, `curl` and `jq`, and prints the server's answer (`201`, or `200` with `"duplicate": true` for a repeat). Create the key once with `npm run key:create -- --label ci` and keep it in the repository's secrets.
+
+A step for a GitHub Actions deploy job, after the deploy itself succeeded (use `if: failure()` with `STATUS: failed` to report a failed deploy):
+```yaml
+- name: Report deploy to Shipwatch
+  env:
+    SHIPWATCH_URL: ${{ vars.SHIPWATCH_URL }}
+    SHIPWATCH_API_KEY: ${{ secrets.SHIPWATCH_API_KEY }}
+    SERVICE: api
+    REPO: ${{ github.repository }}
+    ENVIRONMENT: staging
+    SHA: ${{ github.sha }}
+  run: bash scripts/report-deploy.sh
+```
+`scripts/report-deploy.sh` must be available to the job (copy it into the service repository or fetch it in the step).
+
 `scripts/smoke.sh` — see docs/05. It runs in its own compose project (`shipwatch-smoke`) on host port 18080 (`SMOKE_PORT` overrides), so `down -v` at the end never touches a dev stack or its database. `scripts/check-commits.sh` — above. `npm run seed` (`server/src/cli/seed.ts`; it lives beside the key commands because it reuses the ingest service and the GitHub gateway) — reads the newest commits of a public repo (`--repo owner/name`, default `ankonm/shipwatch`; optional `GITHUB_TOKEN`; optional `--now` to pin the moment the story ends) and records 28 events over the last 10 days through the same ingest service as real traffic: three services on that one repo with different offsets. `api` is the healthy pipeline (dev at the newest commit, staging 3 behind, prod 14 behind); `web` has one rollback in staging and one failed deploy in dev; `worker` has gone quiet, so its dev and staging are stale. Every event has an explicit key `seed-<repo>-<service>-<environment>-<n>`, and times come from one anchor (the start of the current hour unless `--now` is given), so running it again in the same database changes nothing. It needs a repo with at least 30 commits. Because it writes to whatever `MONGO_URL` points at and pins the service names `api`, `web` and `worker` to the seed repo, it prints the target (host and database name, never credentials) and refuses to write until it is run with `--yes`; `npm run seed -- --yes`. A database that already has one of those services under another repo is refused with that service and repo named.
 
 ## Release
