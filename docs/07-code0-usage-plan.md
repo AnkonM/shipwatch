@@ -11,7 +11,7 @@ Rules of engagement:
 ## Code0 capabilities used (confirmed on the marketplace page, Dec 2026)
 Modes: Normal, Auto, **Planned**, Coffee · **Plans and Tasks** (phases, tasks, open questions, command allowlist; each task committed on completion with the task title as the message) · agents: **PR Reviewer, Security Reviewer, Bug Hunter, Test Writer, Git Helper**, plus **custom agents** (name, emoji, one-line role) · **Code Graph** and **Functions** (end-to-end trace) · **Session Usage** (per-day tokens, prompts, tool calls, working time, 1–90 days) · Git Tree. Naming note: earlier research called the trace feature "Flow Trace"/"Feature Map"; the current page says Functions. Use whatever the UI shows.
 
-Constraints to plan around: needs a Frigga account in an organisation; backend is a free OpenRouter account or a supported CLI (Claude Code, Codex, Copilot CLI, Cursor); the README and marketplace differ on requirements; free OpenRouter has a daily request limit and tool turns consume several requests; the index covers committed code on the default branch.
+Constraints to plan around: needs a Frigga account in an organisation; backend is a free OpenRouter account or a supported CLI; the README and marketplace differ on requirements; free OpenRouter has a daily request limit and tool turns consume several requests; the index covers committed code on the default branch.
 
 ## Preflight (M0, ≈20 min) — do this first
 - [ ] Install `frigga.code0`, sign in, confirm organisation access. **If sign-in fails, contact Frigga immediately**; the brief requires the tool.

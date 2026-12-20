@@ -1,6 +1,6 @@
 # AGENTS.md — Shipwatch
 
-Read this file first, then only the docs your task needs (index at the bottom). Humans and coding agents (Code0 and other AI coding tools) follow the same rules.
+Read this file first, then only the docs your task needs (index at the bottom). Humans and coding agents (Code0 and others) follow the same rules.
 
 ## What this is
 Shipwatch shows which version of each service is live in each environment, what is waiting to ship, and what changed just before an incident. CI pushes deploy events to it; the server asks GitHub's compare API what sits between two commits. MERN + TypeScript monorepo, one container in production.
