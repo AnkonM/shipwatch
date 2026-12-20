@@ -77,6 +77,17 @@ describe("ServicePage", () => {
     expect(await screen.findByLabelText("Service")).toHaveValue("web");
   });
 
+  it("refreshes the timeline too, so the page never mixes old and new", async () => {
+    getServiceDetail.mockResolvedValue(aDetail());
+    renderPage();
+    await screen.findByText("acme/shop-api");
+    await screen.findByText("No deploys recorded");
+
+    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+    expect(getTimeline).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the server's message with Retry when the service is not found", async () => {
     getServiceDetail.mockRejectedValue(new ApiError(404, "NOT_FOUND", "Service not found"));
     renderPage("ghost");

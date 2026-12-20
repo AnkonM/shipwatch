@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Fragment } from "react";
 import { useParams } from "react-router";
 import { useServiceDetail } from "../api/queries.js";
@@ -14,13 +15,21 @@ export function ServicePage() {
   // The route guarantees :name; "" only keeps the type honest.
   const { name = "" } = useParams();
   const query = useServiceDetail(name);
+  const queryClient = useQueryClient();
   const now = useNow();
 
   return (
     <>
       <div className="page-title-row">
         <PageHeading>{name}</PageHeading>
-        <RefreshButton onRefresh={() => void query.refetch()} refreshing={query.isFetching} />
+        <RefreshButton
+          // The pending list and the timeline describe the same moment, so they refresh together.
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["service", name] });
+            void queryClient.invalidateQueries({ queryKey: ["timeline", name] });
+          }}
+          refreshing={query.isFetching}
+        />
       </div>
       <QueryView query={query} what="the service">
         {(detail) => (
