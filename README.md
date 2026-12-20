@@ -40,7 +40,26 @@ Small teams struggle to answer three everyday questions quickly: **Is my fix liv
 
 <img src="docs/images/mobile-overview.png" width="260" alt="The overview on a phone: services stacked as cards with their environments listed under each">
 
-## Quick start
+## Technologies used
+
+| Technology | What it is used for |
+|---|---|
+| TypeScript (strict, ESM) on Node 22 | All code: server, client, shared contract and CLI tools |
+| Express 5 | The HTTP API, and serving the built UI in production |
+| MongoDB with Mongoose | Storing deploy events, API key hashes and cached compare results |
+| zod | Validating every input at the edge, and the shared API contract between server and client |
+| React, Vite, React Router | The read-only dashboard |
+| TanStack Query | Loading, caching and refreshing data in the UI |
+| Octokit (`@octokit/rest`) | Asking GitHub what sits between two commits, behind a swappable interface |
+| pino and pino-http | Structured logs with secrets redacted and a request ID on every line |
+| helmet and express-rate-limit | Security headers and per-IP request limits |
+| Vitest, Supertest, Testing Library, mongodb-memory-server | Unit, API and component tests, with a real in-memory MongoDB for the API tests |
+| Stryker | Mutation testing of the domain logic |
+| ESLint and Prettier | Linting and formatting |
+| Docker and Docker Compose | One production image plus MongoDB, and the end-to-end smoke test |
+| GitHub Actions and Dependabot | CI (lint, typecheck, tests, coverage gates, Docker build) and dependency updates |
+
+## Setup and run
 
 You need Docker. Optionally set `GITHUB_TOKEN` in your shell to raise GitHub's rate limit while seeding.
 
@@ -143,10 +162,10 @@ I used Code0, Frigga's VS Code extension, in four planned ways, and a second AI 
 
 | Use | What I asked Code0 | What I checked myself | Result |
 |---|---|---|---|
-| 1. Planned mode | A plan for milestone M1 and for M2, from the repo's docs | Compared each plan with the specs and the repo rules; built M1 test-first by hand | 25 open questions, 8 of which changed the design. I rejected its commit step (it adds trailers this repo refuses) and a few defaults. It made 0 commits: the plans were useful, the execution was not |
-| 2. Test Writer | Missing tests for four domain files | Measured with mutation testing before and after; judged each test against the spec | 99 proposed, 17 kept, 82 rejected (83% noise). Mutation score 93.84% to 95.52%. It surfaced a real bug (an emoji could be cut in half in a title) and led me to a second |
-| 3. Security Reviewer | A review of a branch with 6 planted flaws (answer key sealed by hash), then of the real code | Reproduced every finding with a test or a request; cross-checked with npm audit, hadolint and gitleaks | Found 6 of 6 planted flaws. On `main`, 3 of 12 findings were real defects (fixed, with regression tests), 8 were documented choices and 1 was a false positive |
-| 4. PR review gate | PR Reviewer and Spec Keeper on pull requests from #46 to #85 | Accepted a finding only after reproducing it or comparing the two documents | Examples: a retried abort signal, a 404 on dotted service names, a slow `/changes` (4.5 million loop steps down to under 60,000), a body parsed before the key was checked. I had no baseline of my own review notes, so "unique catches" is not measured |
+| Task 1: Planned mode | A plan for milestone M1 and for M2, from the repo's docs | Compared each plan with the specs and the repo rules; built M1 test-first by hand | 25 open questions, 8 of which changed the design. I rejected its commit step (it adds trailers this repo refuses) and a few defaults. It made 0 commits: the plans were useful, the execution was not |
+| Task 2: Test Writer | Missing tests for four domain files | Measured with mutation testing before and after; judged each test against the spec | 99 proposed, 17 kept, 82 rejected (83% noise). Mutation score 93.84% to 95.52%. It surfaced a real bug (an emoji could be cut in half in a title) and led me to a second |
+| Task 3: Security Reviewer | A review of a branch with 6 planted flaws (answer key sealed by hash), then of the real code | Reproduced every finding with a test or a request; cross-checked with npm audit, hadolint and gitleaks | Found 6 of 6 planted flaws. On `main`, 3 of 12 findings were real defects (fixed, with regression tests), 8 were documented choices and 1 was a false positive |
+| Task 4: PR review gate | PR Reviewer and Spec Keeper on pull requests from #46 to #85 | Accepted a finding only after reproducing it or comparing the two documents | Examples: a retried abort signal, a 404 on dotted service names, a slow `/changes` (4.5 million loop steps down to under 60,000), a body parsed before the key was checked. I had no baseline of my own review notes, so "unique catches" is not measured |
 
 **Where Code0 did not help.** A plan session is tied to one branch, which broke my one-branch-per-task rule and lost two runs. Most of Test Writer's output was noise. Reviews were uneven: some line references were wrong, some reports did not run the tests, and #56 with #57, #71, #72, #84 and #85 were reviewed after merging. I did not do the optional Functions and Code Graph check or the client Test Writer round, and my first usage screenshot was not a clean baseline.
 
