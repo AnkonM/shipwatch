@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useParams } from "react-router";
 import { useServiceDetail } from "../api/queries.js";
 import { EnvCell } from "../components/EnvCell.js";
@@ -23,7 +24,9 @@ export function ServicePage() {
       </div>
       <QueryView query={query} what="the service">
         {(detail) => (
-          <>
+          // Keyed by service: React reuses this tree when only :name changes, and a cached service
+          // shows no loading state to remount it, so the old choice and result would carry over.
+          <Fragment key={name}>
             <p>
               <a href={`https://github.com/${detail.repo}`}>{detail.repo}</a>
             </p>
@@ -41,7 +44,7 @@ export function ServicePage() {
             <PendingChanges repo={detail.repo} promotions={detail.promotions} />
             <h2>Timeline</h2>
             <Timeline service={name} environments={detail.cells.map((c) => c.environment)} />
-          </>
+          </Fragment>
         )}
       </QueryView>
     </>

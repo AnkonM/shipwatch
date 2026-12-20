@@ -1,10 +1,11 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router";
+import { Link, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client.js";
 import * as endpoints from "../api/endpoints.js";
-import { aDetail } from "../test/builders.js";
+import { Layout } from "../components/Layout.js";
+import { aDetail, aLookup } from "../test/builders.js";
 import { renderWithProviders } from "../test/render.js";
 import { ServicePage } from "./ServicePage.js";
 
@@ -111,5 +112,68 @@ describe("ServicePage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
 
     expect(getServiceDetail).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ServicePage switching directly between services", () => {
+  function renderWithLinks() {
+    return renderWithProviders(
+      <Layout>
+        <Link to="/services/api">to api</Link>
+        <Link to="/services/web">to web</Link>
+        <Routes>
+          <Route path="/services/:name" element={<ServicePage />} />
+        </Routes>
+      </Layout>,
+      { route: "/services/api" },
+    );
+  }
+  const select = (label: string) => screen.getByLabelText(label);
+  const go = async (to: string, service: string) => {
+    await userEvent.click(screen.getByRole("link", { name: to }));
+    await waitFor(() => expect(select("Service")).toHaveValue(service));
+  };
+  /** Visits both pages once, so the next switch between them shows no loading state. */
+  async function warmBothServices() {
+    await screen.findByLabelText("Service");
+    await go("to web", "web");
+    await go("to api", "api");
+  }
+
+  beforeEach(() => {
+    getServiceDetail.mockImplementation((name) => Promise.resolve(aDetail({ name })));
+    vi.mocked(endpoints.getLookup).mockResolvedValue(
+      aLookup({ target: { sha: "abc1234def", shortSha: "abc1234", title: "Looked up PR" } }),
+    );
+  });
+
+  it("looks up in the service on screen after going back to a cached one", async () => {
+    renderWithLinks();
+    await warmBothServices();
+
+    await userEvent.type(select("PR number"), "5{Enter}");
+
+    expect(endpoints.getLookup).toHaveBeenCalledWith({ service: "api", pr: 5 });
+  });
+
+  it("clears the previous lookup result when the other service is cached", async () => {
+    renderWithLinks();
+    await warmBothServices();
+    await userEvent.type(select("PR number"), "5{Enter}");
+    await screen.findByText("Looked up PR");
+
+    await go("to web", "web");
+
+    expect(screen.queryByText("Looked up PR")).toBeNull();
+  });
+
+  it("resets the timeline's environment filter when the other service is cached", async () => {
+    renderWithLinks();
+    await warmBothServices();
+    await userEvent.selectOptions(select("Environment"), "staging");
+
+    await go("to web", "web");
+
+    expect(select("Environment")).toHaveValue("");
   });
 });
