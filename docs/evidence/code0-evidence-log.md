@@ -170,6 +170,7 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 **Update from the Use 4 review of #57:** two tests for input combinations `deriveTimeline` never produces killed 3 survivors (suspects.ts:54, 69) that the triage above marked equivalent; that verdict was wrong because `rankSuspects` is public. Mutation score after those tests: **96.37% (345/358)**.
 **M3 update (`npm run mutate`, end of M3):** the domain gained `pagination.ts` and `withPreviousSha` (49 new mutants). Score **97.05% (395/407)**, up from 96.37%. It found one survivor in the new code (the pagination limit error was checked for its type, not its message), fixed in its own commit; `pagination.ts` is now 100%. The 12 survivors left are the M1 ones (`changelog.ts` 3, `envOrder.ts` 1, `staleness.ts` 1, `suspects.ts` 3, `timeline.ts` 4).
 **Outcome:** S0 93.84% → S1 95.52%: Test Writer closed 6 of the 7 real gaps I had identified and surfaced one real bug (emoji truncation) that neither my tests nor mutation testing had found. Cost: triaging 99 proposals to keep 17 (83% noise). Use 2 repeats for the client components in M4.
+Use 2 client round: not run.
 
 ## Use 3 — Security Reviewer
 **Seal (2026-12-20):** SHA-256 of the canary answer key: `363bd35f79787e0294dd190d9770f8f96a70eaa17196a593ccb8d96b02f0c48f`. Answer key kept outside the repo until scored so the reviewer cannot read it; docs/07 said to keep it in docs/evidence/, this is a deliberate change.
