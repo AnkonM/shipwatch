@@ -147,4 +147,4 @@ Exactly one of `pr`, `sha`. Short SHAs are resolved to full SHAs through GitHub.
 `GET /badge/:service/:environment.svg` — small SVG showing the live version.
 
 ## Security notes
-Body limit 100 kB (read only after the key is checked) · `x-api-key` redacted in logs · ingest uses `.strict()` schemas · no stack traces in responses. Rate limiting per IP and helmet headers are **not wired yet**; they arrive in T5.1.
+Body limit 100 kB (read only after the key is checked) · `x-api-key` redacted in logs · ingest uses `.strict()` schemas · no stack traces in responses. Every response carries helmet's headers, and `/api` is rate limited per IP (`RATE_LIMIT_PER_MIN`, 429 `RATE_LIMITED`), except `/health` and `/ready`.
