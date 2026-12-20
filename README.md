@@ -139,61 +139,20 @@ Coverage says which code ran; the mutation score says whether the tests would no
 
 ## AI development experience
 
-This project was built with Code0, Frigga's VS Code extension, used in four planned ways. Everything below comes from [docs/evidence/code0-evidence-log.md](docs/evidence/code0-evidence-log.md), which I filled in as I worked. Where a number was not measured, the log says "not measured" and so does this page. Code0 ran on a Claude backend.
+I used Code0, Frigga's VS Code extension, in four planned ways, and a second AI coding assistant for much of the rest (below). Every number here comes from [docs/evidence/code0-evidence-log.md](docs/evidence/code0-evidence-log.md), which I filled in as I worked; the log has the full detail for each use. Where I did not measure something, I say so.
 
-### Use 1: Planned mode for milestone plans
+| Use | What I asked Code0 | What I checked myself | Result |
+|---|---|---|---|
+| 1. Planned mode | A plan for milestone M1 and for M2, from the repo's docs | Compared each plan with the specs and the repo rules; built M1 test-first by hand | 25 open questions, 8 of which changed the design. I rejected its commit step (it adds trailers this repo refuses) and a few defaults. It made 0 commits: the plans were useful, the execution was not |
+| 2. Test Writer | Missing tests for four domain files | Measured with mutation testing before and after; judged each test against the spec | 99 proposed, 17 kept, 82 rejected (83% noise). Mutation score 93.84% to 95.52%. It surfaced a real bug (an emoji could be cut in half in a title) and led me to a second |
+| 3. Security Reviewer | A review of a branch with 6 planted flaws (answer key sealed by hash), then of the real code | Reproduced every finding with a test or a request; cross-checked with npm audit, hadolint and gitleaks | Found 6 of 6 planted flaws. On `main`, 3 of 12 findings were real defects (fixed, with regression tests), 8 were documented choices and 1 was a false positive |
+| 4. PR review gate | PR Reviewer and Spec Keeper on pull requests from #46 to #85 | Accepted a finding only after reproducing it or comparing the two documents | Examples: a retried abort signal, a 404 on dotted service names, a slow `/changes` (4.5 million loop steps down to under 60,000), a body parsed before the key was checked. I had no baseline of my own review notes, so "unique catches" is not measured |
 
-- **Context.** Before M1 (domain core) and M2 (contract, config, ingest) I had Code0 write a plan from the repository's docs. Plans were used for these two milestones only.
-- **What I asked.** The same prompt for each milestone: read the docs and the repo, produce tasks, test lists and open questions.
-- **What it produced.** M1: 9 tasks, 29 subtasks, 10 open questions. M2: 7 tasks in 4 phases, 15 open questions, plus test lists, a command allowlist and risks. The M2 plan read the repository state, spotted that two docs disagreed about how a duplicate insert is reported, and kept dangerous commands (`docker compose down -v`, `--no-verify`, `npm audit fix`) off its allowlist.
-- **What I verified independently.** I compared each plan with `AGENTS.md`, `docs/02`, `docs/03`, `docs/05` and `docs/08`, and built every M1 task test-first outside Code0, checked by lint, typecheck, tests, the coverage gate, Stryker and the commit check.
-- **What I changed or rejected.** M1: I rejected an extra task and a default that put the domain types in the wrong package, and a default that left the coverage gate until M5. I rejected both plans' commit step, which added `Co-authored-by` trailers that this repository's commit check refuses. M2: I rejected a stale "T2.1 is unpushed" assumption (it had been merged) and a final task in which Code0 would have logged its own usage.
-- **Outcome.** Four of M1's ten open questions changed the design (title truncation length, PR-number order, suspect details, changelog format) and are now written into `docs/04`. In M2 its answers changed the design in four places, including starting without MongoDB and failing writes fast during an outage, which I checked by running the real server through an outage. Execution was weaker: Code0 wrote T2.2 and T2.3; T2.4 to T2.6 were built outside Code0 after its plan session got stuck on a stale branch (see below). Code0 made 0 commits. In my review of its two tasks I found 1 defect (T2.3: no test could tell the sort by `_id` from insertion order, found with a hand-made mutant, fixed) and 3 smaller points, with none in the production code.
+**Where Code0 did not help.** A plan session is tied to one branch, which broke my one-branch-per-task rule and lost two runs. Most of Test Writer's output was noise. Reviews were uneven: some line references were wrong, some reports did not run the tests, and #56 with #57, #71, #72, #84 and #85 were reviewed after merging. I did not do the optional Functions and Code Graph check or the client Test Writer round, and my first usage screenshot was not a clean baseline.
 
-### Use 2: Test Writer and mutation testing
+**Lessons.** A finding was only useful once I could check it with a failing test, a measurement or a document. Mutation testing told me what coverage could not: line coverage stayed at 100% while the score rose from 93.84% to 97.05%. My own triage needed a second look: I called three surviving mutants equivalent and was wrong. And a planner's defaults must be read against the repo's rules.
 
-- **Context.** After the M1 domain code was written and tested by hand.
-- **What I asked.** To propose missing tests for four domain files with surviving mutants (`timeline`, `pending`, `sha`, `changelog`).
-- **What it produced.** 99 tests, all passing against the existing code.
-- **What I verified independently.** I measured with Stryker before and after, ran it once with bailing disabled so every killing test was recorded, and judged each proposal against `docs/04`. Before Test Writer ran I had already triaged the 22 surviving mutants: 7 real gaps, 15 equivalent.
-- **What I changed or rejected.** I kept 17 tests (16 as proposed, 1 after moving its fixture into the test) and rejected 82: 63 duplicated an existing case, 15 pinned behaviour the spec does not state, 3 repeated a rule already enforced by a helper and 1 was tied to an error message. That is 83% noise.
-- **Outcome.** The mutation score went from 93.84% (335 of 357) to 95.52% (341 of 357); it is now 97.05% (395 of 407) with the later code. Test Writer killed 6 of my 7 real gaps and none of the 15 I called equivalent. It also surfaced a real bug: title truncation could split an emoji; and a second, padded merge commits losing their PR number, was raised while reviewing its output. Both were fixed test-first. Line coverage did not move (100% before and after), so the gaps were weak assertions, not unexecuted code. One of my "equivalent" verdicts was later shown wrong for three mutants.
-
-### Use 3: Security Reviewer, with a canary
-
-- **Context.** On the code after the M5 hardening work.
-- **What I asked.** First a canary run: a branch with six planted flaws, whose answer key I sealed by publishing its SHA-256 in the log before the run. Then the same review on `main`.
-- **What it produced.** The canary: 6 of 6 planted flaws found (non-constant-time key comparison, stack traces in responses, no body-size limit, API key in logs, root container, an unsafe `pull_request_target` workflow), with correct files and severities, plus 3 real extra findings. On `main`: 12 findings.
-- **What I verified independently.** I checked the answer key's hash again before scoring. For each `main` finding I read the code or reproduced it (a failing test, a real HTTP 500), and ran `npm audit`, `hadolint` and `gitleaks` as separate checks.
-- **What I changed or rejected.** 3 findings were real defects and were fixed with regression tests: failed ingest attempts were not throttled, `owner/..` was accepted as a repository name, and broken percent-encoding gave a 500. 8 pointed at real properties that are documented or accepted choices (for example unauthenticated reads, [ADR-0004](docs/adr/0004-unauthenticated-read-api-v1.md)) and I marked them won't fix. 1 was deliberate behaviour (false positive). `gitleaks` matched the canary's SHA-256 as a "key": a false positive.
-- **Outcome.** Recall on the canary 6 of 6. On `main`, 3 of 12 findings (25%) were real defects, with 3 fix commits and 6 regression tests. One of the three was a gap I had introduced when exempting ingest from the rate limit.
-
-### Use 4: PR review gate (PR Reviewer and Spec Keeper)
-
-- **Context.** On pull requests, from the planning docs (#46) through M4 (#85).
-- **What I asked.** PR Reviewer to review the diff; Spec Keeper to check the docs against the code and each other.
-- **What it produced.** Explicit finding counts for 9 reviews: 10, 6, 11, 11, 7, 12, 6, 7 and 2 (#46, #47, #56 with #57, #78, #79, #81, #83, #84, #85), plus reviews of #71 and #72 recorded without a total.
-- **What I verified independently.** I only recorded a finding as accepted after reproducing it, by a test that failed before the fix, by a measurement, or by comparing the two documents. For example: a real `AbortSignal.timeout` was retried as if it were a server error (#78, failing test, found from Octokit's source); a service name containing a dot returned 404 on reload (#83); `/changes` took 4,510,519 loop steps for 3,000 events and under 60,000 after the fix (#81); the body was parsed before the API key was checked (#71, #72).
-- **What I changed or rejected.** Most documentation findings were spec defects and I fixed the spec: for example that the recommended idempotency key dropped a second service deployed in the same run (#46, fixed in #48). I rejected, with a reason each time, findings such as a request to allow `Co-authored-by` trailers, and an "ambiguous short SHA" message, which I tried against GitHub and found indistinguishable from an unknown SHA. One finding (a possible 500 on a concurrent duplicate) I could not reproduce in 5 rounds of 60 identical concurrent events, so I left the code unchanged and kept a test as a guard.
-- **Outcome.** Every finding, with its verdict, how I reproduced it and what became of it, is in the log's finding ledger; the examples above are the largest. The log has no baseline of my own review notes (that PR-template section was dropped on 2026-12-19), so I cannot say how many of these findings I would have found anyway, and "unique catches" is not measured. Escaped defects after merge were not recorded.
-
-### Where Code0 did not help
-
-- **Plans are tied to one branch.** A plan session stores one branch and every phase run switches back to it, which broke the one-branch-per-task rule: after T2.2 and T2.3 merged, a run on the stale branch refused to continue and two runs were lost.
-- **Test Writer was mostly noise** (83% of proposals rejected), though none of its tests was wrong.
-- **Reviews were uneven.** Some line references were wrong (for example `docs/06:870` in a 131-line file), several review reports say they did not run the tests or CI, and some reviews happened after the merge: #56 with #57, #71, #72, #84 and #85.
-- **Not done.** The optional Functions and Code Graph check, and a clean usage baseline: the first Session Usage screenshot was taken after two earlier Code0 runs.
-
-### Lessons
-
-- A finding was only useful once it could be checked. Every accepted item in the log has a failing test, a measurement or a document to point to; the ones I could not check I left alone.
-- Mutation testing told me something coverage could not: coverage stayed at 100% lines while the score went from 93.84% to 97.05%.
-- My own triage needs a second look. I called three surviving mutants equivalent and a later review showed they were not.
-- A planner's defaults have to be read against the repository's rules. The plans proposed things the repository forbids (commit trailers, in both) or contradicts (the types location and no coverage gate, in M1), and I caught these only because I read the plan against `AGENTS.md` and the docs.
-
-### Other AI tools
-
-Much of the implementation and documentation was written with an AI coding assistant, Claude Code, using Claude models from Anthropic. I reviewed the code, ran it and the tests, and can explain it. Commits are authored under my own account and carry no AI trailers. This section is where AI use is disclosed. A fact about process: PRs #84 and #85 were merged before their Code0 review. `docs/walkthrough-notes.md` is in my own words.
+**Other AI tools.** Much of the implementation and documentation was written with an AI coding assistant, Claude Code, using Claude models from Anthropic. I reviewed the code, ran it and the tests, and can explain it. Commits are authored under my own account and carry no AI trailers; this section is where AI use is disclosed. `docs/walkthrough-notes.md` is in my own words.
 
 ## Known limitations
 
