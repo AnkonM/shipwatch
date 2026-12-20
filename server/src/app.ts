@@ -1,11 +1,13 @@
 import { API_PREFIX } from "@shipwatch/shared";
 import express, { type Express } from "express";
+import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import type { Config } from "./config.js";
 import { NotFoundError } from "./errors.js";
 import { staticClient } from "./http/staticClient.js";
 import { errorHandler } from "./http/middleware/error.js";
 import { requireApiKey } from "./http/middleware/auth.js";
+import { apiRateLimit } from "./http/middleware/rateLimit.js";
 import { requestId } from "./http/middleware/requestId.js";
 import { deploymentsRouter } from "./http/routes/deployments.js";
 import { changesRouter } from "./http/routes/changes.js";
@@ -48,6 +50,16 @@ export interface AppDeps {
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.disable("x-powered-by");
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        // helmet's defaults already limit scripts, styles and fetches to this origin. Only this
+        // one is off: it would make browsers rewrite http://localhost asset URLs to https, which
+        // breaks the plain-http compose setup.
+        directives: { "upgrade-insecure-requests": null },
+      },
+    }),
+  );
 
   app.use(requestId());
   app.use(
@@ -76,6 +88,7 @@ export function createApp(deps: AppDeps): Express {
   const lookup = createLookupService({ ...reads, gateway: deps.gateway });
   const changes = createChangesService(reads);
 
+  app.use(API_PREFIX, apiRateLimit(deps.config.rateLimitPerMin));
   app.use(API_PREFIX, healthRouter(deps.deploymentsRepo));
   app.use(API_PREFIX, overviewRouter({ overview, logger: deps.logger }));
   app.use(API_PREFIX, servicesRouter({ detail, logger: deps.logger }));

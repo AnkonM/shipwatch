@@ -24,7 +24,8 @@ RUN npm ci --omit=dev --workspace server --workspace shared --include-workspace-
 COPY --from=build /app/shared/dist shared/dist
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/client/dist client/dist
-USER node
+# Numeric, so orchestrators that require runAsNonRoot can verify it (uid 1000 is the node user in the official node:alpine image used here).
+USER 1000:1000
 EXPOSE 8080
-HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1:8080/api/v1/health || exit 1
+HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
 CMD ["node", "server/dist/main.js"]

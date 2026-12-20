@@ -62,13 +62,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker compose build
-      - name: Start the stack and wait for healthchecks
-        run: docker compose up -d --wait --wait-timeout 120
-      - name: Health endpoint answers through the published port
-        run: curl --fail-with-body -sS http://localhost:8080/api/v1/health
-      - name: Container logs
-        if: failure()
-        run: docker compose logs
-      - if: always()
-        run: docker compose down -v
+      - name: Compose smoke test with the shipped CI snippet
+        run: npm run smoke
