@@ -176,4 +176,13 @@ describe("ServicePage switching directly between services", () => {
 
     expect(select("Environment")).toHaveValue("");
   });
+
+  it("moves focus to the new heading on a direct switch", async () => {
+    renderWithLinks();
+    await screen.findByLabelText("Service");
+
+    await userEvent.click(screen.getByRole("link", { name: "to web" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "web" })).toHaveFocus();
+  });
 });
