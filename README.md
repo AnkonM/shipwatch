@@ -129,7 +129,7 @@ Most of the logic lives in pure functions, so most of the tests are fast unit te
 | Integration | the HTTP API end to end with a real MongoDB (in-memory server locally, a service container in CI) | `npm run test:int` |
 | Smoke | `docker compose up`, create a key, report deploys with `report-deploy.sh`, read the overview | `npm run smoke` |
 
-Current numbers, from a fresh run on `main`:
+Current numbers, from a fresh run on `main` on 2026-12-20:
 
 - **1,183 tests** in 77 files (1,084 unit, 99 integration), all passing.
 - **Coverage** (lines / branches): server domain 100% / 98.1%, rest of the server 93.1% / 87.8%, client 99.7% / 98.9%, shared 100%. CI fails below these gates: domain 95 / 90, server 85 / 75, client 70 / 60.
@@ -148,7 +148,7 @@ This project was built with Code0, Frigga's VS Code extension, used in four plan
 - **What it produced.** M1: 9 tasks, 29 subtasks, 10 open questions. M2: 7 tasks in 4 phases, 15 open questions, plus test lists, a command allowlist and risks. The M2 plan read the repository state, spotted that two docs disagreed about how a duplicate insert is reported, and kept dangerous commands (`docker compose down -v`, `--no-verify`, `npm audit fix`) off its allowlist.
 - **What I verified independently.** I compared each plan with `AGENTS.md`, `docs/02`, `docs/03`, `docs/05` and `docs/08`, and built every M1 task test-first outside Code0, checked by lint, typecheck, tests, the coverage gate, Stryker and the commit check.
 - **What I changed or rejected.** M1: I rejected an extra task and a default that put the domain types in the wrong package, and a default that left the coverage gate until M5. I rejected both plans' commit step, which added `Co-authored-by` trailers that this repository's commit check refuses. M2: I rejected a stale "T2.1 is unpushed" assumption (it had been merged) and a final task in which Code0 would have logged its own usage.
-- **Outcome.** Four of M1's ten open questions changed the design (title truncation length, PR-number order, suspect details, changelog format) and are now written into `docs/04`. In M2 its answers changed the design in four places, including starting without MongoDB and failing writes fast during an outage, which I checked by running the real server through an outage. Execution was weaker: Code0 wrote T2.2 and T2.3 but could not commit or install packages, so I did that for it; T2.4 to T2.6 were built outside Code0. Code0 made 0 commits. In my review of its two tasks I found 1 defect (T2.3: no test could tell the sort by `_id` from insertion order, found with a hand-made mutant, fixed) and 3 smaller points, with none in the production code.
+- **Outcome.** Four of M1's ten open questions changed the design (title truncation length, PR-number order, suspect details, changelog format) and are now written into `docs/04`. In M2 its answers changed the design in four places, including starting without MongoDB and failing writes fast during an outage, which I checked by running the real server through an outage. Execution was weaker: Code0 wrote T2.2 and T2.3; T2.4 to T2.6 were built outside Code0 after its plan session got stuck on a stale branch (see below). Code0 made 0 commits. In my review of its two tasks I found 1 defect (T2.3: no test could tell the sort by `_id` from insertion order, found with a hand-made mutant, fixed) and 3 smaller points, with none in the production code.
 
 ### Use 2: Test Writer and mutation testing
 
@@ -180,7 +180,6 @@ This project was built with Code0, Frigga's VS Code extension, used in four plan
 ### Where Code0 did not help
 
 - **Plans are tied to one branch.** A plan session stores one branch and every phase run switches back to it, which broke the one-branch-per-task rule: after T2.2 and T2.3 merged, a run on the stale branch refused to continue and two runs were lost.
-- **The allowlist was too narrow to finish a task.** Code0 could not run `git`, `npm install` or `prettier --write`, so a person had to commit and install after every task. Net result: 0 Code0 commits.
 - **Test Writer was mostly noise** (83% of proposals rejected), though none of its tests was wrong.
 - **Reviews were uneven.** Some line references were wrong (for example `docs/06:870` in a 131-line file), several review reports say they did not run the tests or CI, and some reviews happened after the merge: #56 with #57, #71, #72, #84 and #85.
 - **Not done.** The optional Functions and Code Graph check, and a clean usage baseline: the first Session Usage screenshot was taken after two earlier Code0 runs.
