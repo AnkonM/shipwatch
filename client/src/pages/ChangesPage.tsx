@@ -103,6 +103,12 @@ export function ChangesPage() {
         </label>
         <button type="submit">Find suspects</button>
       </form>
+      {overview.isError && (
+        <p className="muted">
+          Couldn't load the environments and services, so only the defaults are offered. The search
+          still works.
+        </p>
+      )}
       {error && (
         <p id={errorId} role="alert" className="field-error">
           <span aria-hidden="true">✕ </span>

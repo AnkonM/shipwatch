@@ -24,7 +24,9 @@ export function LookupBar({
   services: string[];
   initialService?: string;
 }) {
-  const [service, setService] = useState(initialService ?? services[0] ?? "");
+  const [chosen, setChosen] = useState(initialService ?? services[0] ?? "");
+  // The list can change under us; never query a service the select no longer offers.
+  const service = services.includes(chosen) ? chosen : (services[0] ?? "");
   const [mode, setMode] = useState<LookupMode>("pr");
   const [value, setValue] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function LookupBar({
       <form onSubmit={submit} noValidate className="lookup-form">
         <label>
           Service
-          <select value={service} onChange={(e) => setService(e.target.value)}>
+          <select value={service} onChange={(e) => setChosen(e.target.value)}>
             {services.map((name) => (
               <option key={name} value={name}>
                 {name}

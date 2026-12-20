@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client.js";
 import * as endpoints from "../api/endpoints.js";
@@ -245,5 +246,30 @@ describe("LookupBar results", () => {
 
     expect(await screen.findByText("Fix retry loop")).toBeVisible();
     expect(getLookup).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("LookupBar when the service list changes", () => {
+  function Harness() {
+    const [services, setServices] = useState(["api", "web"]);
+    return (
+      <>
+        <button type="button" onClick={() => setServices(["web"])}>
+          Drop api
+        </button>
+        <LookupBar services={services} initialService="api" />
+      </>
+    );
+  }
+
+  it("falls back to a listed service if the chosen one disappears", async () => {
+    getLookup.mockResolvedValue(aLookup());
+    renderWithProviders(<Harness />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Drop api" }));
+    await lookUpPr("5");
+
+    expect(getLookup).toHaveBeenCalledWith({ service: "web", pr: 5 });
+    expect(screen.getByLabelText("Service")).toHaveValue("web");
   });
 });
