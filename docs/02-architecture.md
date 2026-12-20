@@ -107,21 +107,22 @@ server/src/
   main.ts            wiring only
   app.ts             createApp(deps)
   config.ts          zod-validated env → Config
-  domain/            envOrder, timeline, staleness, pending, containment, suspects, changelog
-  services/          ingest, overview, serviceDetail, lookup, changes, ports.ts
-  repositories/      deployments, apiKeys, compareCache (+ in-memory fakes in test/)
+  domain/            envOrder, timeline, staleness, pending, containment, suspects, changelog, pagination, sha, types
+  services/          ingest, overview, serviceDetail, serviceView, lookup, changes, compare, safeCompare, history, deadline, limitedGateway, apiKeys, ports.ts
+  repositories/      deployments, apiKeys, compareCache, mongo (connection) (+ in-memory fakes in server/test/fakes/)
   gateways/          github.ts (Octokit adapter; its typed errors live in services/ports.ts)
   http/              routes/*.ts, middleware/{auth,error,requestId,rateLimit}.ts, staticClient.ts
   seed/              plan.ts (pure), run.ts, args.ts: the demo-data story and its runner
   cli/               keyCreate.ts, keyList.ts, keyRevoke.ts, seed.ts
 server/test/         integration/, fixtures/github/, builders.ts, fakes/
 client/src/
-  api/               client.ts (getJson, ApiError, ContractError), endpoints.ts (one function per read endpoint, parsed with shared schemas)
-  components/        Layout, ErrorBoundary, Loading, EmptyState, ErrorState, QueryView, EnvGrid, EnvCell, StatusBadge, PendingList, Timeline, LookupBar, SuspectList
+  api/               client.ts (getJson, ApiError, ContractError), endpoints.ts (one function per read endpoint, parsed with shared schemas), queries.ts (TanStack Query hooks), types.ts
+  components/        Layout, ErrorBoundary, Loading, EmptyState, ErrorState, QueryView, PageHeading, RefreshButton, UpdatedAt, Icon, EnvGrid, EnvCell, StatusBadge, PromotionPipeline, Promotions, PendingChanges, Timeline, LookupBar, LookupResult, SuspectList
   pages/             OverviewPage, ServicePage, ChangesPage, NotFoundPage
-  lib/               pure helpers (relative time, short sha, level presentation, datetime-local to ISO), query client
+  lib/               pure helpers (format, diff, lookup and changes form validation, error messages, clock), query client
+  styles/            global CSS
   test/              jsdom setup, render helper
-shared/src/          schemas.ts (zod) → types
+shared/src/          schemas.ts (zod), domain.ts (types inferred from the schemas), index.ts (API_PREFIX)
 ```
 
 ## Tech choices

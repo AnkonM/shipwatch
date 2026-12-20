@@ -5,10 +5,10 @@ Total effort ≈ **22 focused hours** across 7 milestones; aim to finish in ~48 
 **Order principle:** pure domain first (cheap to test, biggest correctness payoff) → ingest → reads → UI → hardening → docs. At every milestone end, `main` is green and demoable.
 
 ## Day 0 checklist (before M0)
-- [ ] Re-read the original assignment; paste it into `docs/00-…md`; reconcile
-- [ ] Create GitHub repo `shipwatch` (public), add LICENSE, protect `main`
-- [ ] Create milestones M0–M6 and issues T0.1–T6.4
-- [ ] Code0 preflight (docs/07)
+- [ ] Re-read the original assignment and reconcile `docs/00` with it (summarised there, owner re-check pending)
+- [x] Create GitHub repo `shipwatch` (public), add LICENSE, protect `main`
+- [x] Create milestones M0–M6 and issues T0.1–T6.4
+- [x] Code0 preflight (docs/07)
 
 ## M0 — Foundation (≈1.5 h)
 | ID | Task (commit subject) | Acceptance |

@@ -29,7 +29,7 @@ docs/      Specs, ADRs, evidence log
 | `npm run test:unit` / `npm run test:int` | fast loop / API tests with real Mongo |
 | `npm run test:coverage` | enforces coverage gates (docs/05) |
 | `npm run mutate` | Stryker on `server/src/domain` (slow, run on demand) |
-| `npm run seed -- --repo owner/name` | realistic demo data from a real public repo |
+| `npm run seed -- --repo owner/name --yes` | realistic demo data from a real public repo (prints the target and refuses without `--yes`) |
 | `npm run key:create -- --label ci` | prints an ingest API key once |
 | `npm run key:list` | lists API keys (id, label, prefix, status), never the key |
 | `npm run smoke` | docker compose end-to-end check |
