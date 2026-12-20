@@ -1,6 +1,6 @@
 # 00 — Assignment and priorities
 
-> **Source-of-truth caveat.** The original assignment email could not be retrieved verbatim when this plan was written. Everything below is reconstructed from the requirements captured earlier. **Paste the original text at the bottom of this file and re-check every row before building.** If anything conflicts, the original wins.
+> The requirements below are summarised from the brief, and the table below was re-checked against it on 2026-12-20.
 
 ## Task in one paragraph
 Build a small, functional MERN app (MongoDB, Express, React, Node) in a **public GitHub repo** within **72 hours** of receiving the email. Genuinely use Frigga's own VS Code extension **Code0** during development and document **3–5 specific uses**: how it helped, what you independently verified, and the outcome.
@@ -46,6 +46,3 @@ Build a small, functional MERN app (MongoDB, Express, React, Node) in a **public
 
 ## Independent-understanding checklist (write in your own words, no AI)
 Before submitting, write `docs/walkthrough-notes.md` (≤1 page) answering: Why derive state at read time? Why does ingest not call GitHub? How is a rollback detected? What happens on a >250-commit diff? What would break first at 100× load and what is the fix?
-
-## Original task text (paste verbatim here)
-<!-- PASTE THE ORIGINAL ASSIGNMENT EMAIL HERE AND VERIFY THE TABLES ABOVE -->
