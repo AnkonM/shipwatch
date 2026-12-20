@@ -7,7 +7,7 @@ import { NotFoundError } from "./errors.js";
 import { staticClient } from "./http/staticClient.js";
 import { errorHandler } from "./http/middleware/error.js";
 import { requireApiKey } from "./http/middleware/auth.js";
-import { apiRateLimit } from "./http/middleware/rateLimit.js";
+import { apiRateLimit, ingestFailureLimit } from "./http/middleware/rateLimit.js";
 import { requestId } from "./http/middleware/requestId.js";
 import { deploymentsRouter } from "./http/routes/deployments.js";
 import { changesRouter } from "./http/routes/changes.js";
@@ -89,6 +89,7 @@ export function createApp(deps: AppDeps): Express {
   const changes = createChangesService(reads);
 
   app.use(API_PREFIX, apiRateLimit(deps.config.rateLimitPerMin));
+  app.post(`${API_PREFIX}/deployments`, ingestFailureLimit(deps.config.rateLimitPerMin));
   app.use(API_PREFIX, healthRouter(deps.deploymentsRepo));
   app.use(API_PREFIX, overviewRouter({ overview, logger: deps.logger }));
   app.use(API_PREFIX, servicesRouter({ detail, logger: deps.logger }));

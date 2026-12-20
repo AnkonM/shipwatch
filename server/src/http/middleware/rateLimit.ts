@@ -29,3 +29,21 @@ export function apiRateLimit(perMinute: number): RequestHandler {
     },
   });
 }
+
+/**
+ * Ingest is exempt from the general limit, so refused attempts (wrong key, bad body) need their
+ * own: this one counts only failed requests, so a successful deploy is never throttled but key
+ * guessing and floods of bad bodies are.
+ */
+export function ingestFailureLimit(perMinute: number): RequestHandler {
+  return rateLimit({
+    windowMs: 60_000,
+    limit: perMinute,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, _res, next) => {
+      next(new AppError(429, "RATE_LIMITED", "Too many requests"));
+    },
+  });
+}
