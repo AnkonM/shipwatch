@@ -170,6 +170,7 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 **Update from the Use 4 review of #57:** two tests for input combinations `deriveTimeline` never produces killed 3 survivors (suspects.ts:54, 69) that the triage above marked equivalent; that verdict was wrong because `rankSuspects` is public. Mutation score after those tests: **96.37% (345/358)**.
 **M3 update (`npm run mutate`, end of M3):** the domain gained `pagination.ts` and `withPreviousSha` (49 new mutants). Score **97.05% (395/407)**, up from 96.37%. It found one survivor in the new code (the pagination limit error was checked for its type, not its message), fixed in its own commit; `pagination.ts` is now 100%. The 12 survivors left are the M1 ones (`changelog.ts` 3, `envOrder.ts` 1, `staleness.ts` 1, `suspects.ts` 3, `timeline.ts` 4).
 **Outcome:** S0 93.84% → S1 95.52%: Test Writer closed 6 of the 7 real gaps I had identified and surfaced one real bug (emoji truncation) that neither my tests nor mutation testing had found. Cost: triaging 99 proposals to keep 17 (83% noise). Use 2 repeats for the client components in M4.
+**Client round (end of M4): still open, not yet run.** The Test Writer has not been run on the client components, so there are no proposal, accepted or rejected counts for it. The client's own tests were written by hand; measured client coverage is 99.6% lines and 99.1% branches (raw v8 data, `npm run test:coverage` inputs) with 1,151 tests in the repo.
 
 ## Use 3 — Security Reviewer
 **Canary list (sealed before running; planted flaws a–f):**
@@ -203,8 +204,12 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 | #79 T3.3+T3.4+T3.8 (reviewed before merge) | not measured | 7: 1 major, 4 smaller, 2 nits (plus 3 repeats of #78 findings, already fixed) | not run on this PR | 5 | 2 (with reasons) | not measured | 1 | not recorded |
 | #81 T3.5+T3.6+T3.7 (reviewed before merge) | not measured | 12: 2 must-fix, 4 missing tests, 3 follow-ups, 3 nits (the ambiguous short sha is in both the tests and the follow-ups) | not run on this PR | 8 | 3 (1 more, strict schemas, left for the author to decide) | not measured | 1 | not recorded |
 | #83 T4.1-T4.2 (reviewed before merge) | not measured | 6: 1 major, 3 minor, 2 nits (reviewer split not recorded; the review says the tests, lint and CI were not run) | not run on this PR | 3 (all fixed) | 0 (2 nits left as they are, 1 PR description item pending) | not measured | 0 | not recorded |
+| #84 T4.3-T4.5 (reviewed after merge) | none pasted | 7: 0 major, 4 minor, 3 nits (self-review as PR Reviewer; tests, lint and CI were not run by the reviewer) | not run on this PR | 5, plus 1 partly (the missing-tests item: the cached-switch test was added, the environment-selector claim was already covered) | 1 (a resubmitted identical query is served from the 15 s cache, by design) | not measurable (no notes) | 0 | not recorded |
+| #85 T4.6-T4.7 (reviewed after merge) | none pasted | 2 nits, no major or minor (same reviewer) | not run on this PR | 1 (a direct-switch focus test) | 0 (1 more handled as a measurement: the coverage claim, see below) | not measurable (no notes) | 0 | not recorded |
 | | | | | | | | | |
 | **Total** | | | | | | | | |
+PRs #84 and #85 were merged before they were reviewed; their review came after the merge and the fixes are in the M4 close-out PR. The reviewer also noted that both PRs left "CI is green" unticked: not changed, because the box cannot be true when a PR is opened.
+
 **Finding ledger (one row per finding):**
 | PR | Finding | Category (bug / test gap / doc mismatch / style / noise) | Already found by me? | Verdict | Reproduced how | Outcome |
 |---|---|---|---|---|---|---|
@@ -276,6 +281,15 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 | #83 | Every non-index file got the one-year immutable cache header, though only `/assets` files are hashed | bug (minor) | not measured | accepted | a test with a favicon outside `/assets` failed first | fixed in #83: immutable only under `/assets`, `no-cache` elsewhere |
 | #83 | PR description: duplicate `Closes #28`, a stray "My review notes:" line | doc | not measured | accepted, not yet applied | read the PR body | waiting for the author's OK to edit the PR body |
 | #83 | A 200 with a non-JSON body is reported as a contract mismatch; `queries.ts` has only `useOverview` | nits (2) | not measured | not changed | read the code | the first is a fair wording of the same failure; the second is the planned slice |
+| #84 | After switching between two already-loaded service pages, the lookup bar keeps the other service (so Look up queries the wrong one), the old result and the timeline filter | bug (minor) | no notes pasted | accepted | a test going api, web, api through links failed on main and queried the wrong service; two more tests with both services already loaded (old result stays, filter stays) failed on main | fixed in the close-out PR: the page content is keyed by service |
+| #84 | Refresh reloads only the service details, not the timeline | bug (minor) | no notes pasted | accepted | a test counting timeline calls after Refresh failed on main | fixed in the close-out PR: Refresh reloads both |
+| #84 | The lookup's chosen service can point at a service the list no longer offers | bug (minor) | no notes pasted | accepted | a test that drops the chosen service from the list failed on main | fixed in the close-out PR: the selection falls back to the first listed service |
+| #84 | Missing tests: a switch between cached service pages, and the changes page environment selector | test gap (2) | no notes pasted | accepted 1, rejected 1 | read the tests | the switch tests were added with the fix; "sends the chosen environment, service and window" already covers the selector |
+| #84 | With a failed overview request the changes page's Environment and Service selects are silently empty | UX (nit) | no notes pasted | accepted | a test with a rejected overview failed on main | fixed in the close-out PR: a short note says why |
+| #84 | A commit's `url` from the server is linked without a check | hardening (nit) | no notes pasted | accepted | a test with a `javascript:` url failed on main | fixed in the close-out PR: only `https://github.com/` urls become links |
+| #84 | A resubmitted identical what-changed query is served from the 15 s cache | UX (nit) | no notes pasted | rejected | read the query setup | the 15 s stale time is the agreed design |
+| #85 | The "far above 70/60" client coverage claim is not checked by CI (the gate is T5.6) | process (nit) | no notes pasted | edited (measured, no code change) | measured from the raw v8 data after the close-out fixes: client 99.6% lines, 99.1% branches | recorded here |
+| #85 | The focus test follows a link through the Overview, so a direct switch between services is not covered | test gap (nit) | no notes pasted | accepted | read the test; the new direct-switch test passes on main, so it is a guard, not a bug | added in the close-out PR |
 **Found by me while verifying, not by a reviewer:** Octokit prints its own `GET ... - 404` line to the console on a failed request (seen in a real seed run; fixed in #79); the mutation run could not start because the sandbox left out `docs`, which the new docs-sync test reads (fixed in #81); `deriveTimeline` copies a list per successful deploy and scans it with `includes`, so it is quadratic in one environment's successes (older M1 code, noted in #81, not fixed). Hand-made mutants also showed real test gaps that no reviewer had named: a limiter that never freed its slot after 4 calls (#78), a route that ignored `limit` and version labels that were only tested for consistency (#79), a compare made against another service's repo and a time budget never cancelled (#81).
 **Correction to the #81 description:** it said three mutants survived at first. Two did (the compare using another service's repo, and the budget never cancelled); the third item, a test for a previous deploy 80 days before `at`, was added in the same step and its mutant was already killed.
 **How to read the #71/#72 rows:** the first two summary rows are my reading of the first two reports as the user gave them. The two "re-run" rows are a second PR Reviewer run on `main` after #74 to #76, so most of its findings were already fixed; its raw text was pasted by the user and its counts are used as written. It says it did not run the tests or CI. The rows above are the follow-up items that came out of those reviews. They are not mapped one to one to the reviewers' own numbered findings, and each item's PR is shown as #71/#72 where the report did not say which. "Already found by me?", the notes count and "unique catches" are `not measured` for these PRs: the "My review notes" section was dropped from the PR template on 2026-12-19, so there is no baseline to compare against. Cells still marked `pending` (accepted counts and doc mismatches for the first two rows) need the reviewers' raw reports.
@@ -301,6 +315,12 @@ Response schemas stay non-strict on purpose. Strict checks apply to what clients
 
 ## Lessons
 (what I'd do differently; where I'd use Code0 more or less)
+
+## Process notes
+- PRs #84 and #85 were merged before the Code0 review of them.
+- The kind-label, lookup-validation and changes-validation helpers in the client were written test-after, not test-first.
+- A page title that follows the route was added in T4.6, beyond the task list.
+- The UI design pass is planned after M5.
 
 ## Other AI tools used (declare)
 | Tool | What for | Where in the repo history |
