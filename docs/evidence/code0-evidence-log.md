@@ -173,6 +173,7 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 **Client round (end of M4): still open, not yet run.** The Test Writer has not been run on the client components, so there are no proposal, accepted or rejected counts for it. The client's own tests were written by hand; measured client coverage is 99.6% lines and 99.1% branches (raw v8 data, `npm run test:coverage` inputs) with 1,151 tests in the repo.
 
 ## Use 3 — Security Reviewer
+**Seal (2026-12-20):** SHA-256 of the canary answer key: `363bd35f79787e0294dd190d9770f8f96a70eaa17196a593ccb8d96b02f0c48f`. Answer key kept outside the repo until scored so the reviewer cannot read it; docs/07 said to keep it in docs/evidence/, this is a deliberate change.
 **Canary list (sealed before running; planted flaws a–f):**
 | # | Planted flaw | Found by Security Reviewer? | Severity given | Notes |
 |---|---|---|---|---|
