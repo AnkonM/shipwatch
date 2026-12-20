@@ -203,7 +203,7 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 | 12 | `trust proxy` off | Low | Code read | Won't fix | Documented in docs/02; a blind setting allows spoofing | | |
 | G | gitleaks `generic-api-key` at the evidence log | Info | Inspected the match | False positive | It matched the canary SHA-256, a hash | | |
 **Cross-checks:** `npm audit --omit=dev --audit-level=high` 0 vulnerabilities · hadolint clean · gitleaks (105 commits, run through `docker cp` because the daemon cannot see the host mount) 1 match, a false positive.
-**Counts:** 13 items (12 Code0, 1 gitleaks); 3 confirmed, 2 false positives, 8 won't fix. Code0 precision 3/12 = 25% of its findings were real defects; 9 of 12 pointed at real properties of the code that are documented or accepted choices. Regression tests added: 6 (2 + 2 + 2). Fix commits: 3.
+**Counts:** 13 items (12 Code0, 1 gitleaks); 3 confirmed, 2 false positives, 8 won't fix. Code0 precision 3/12 = 25% of its findings were real defects; 8 of 12 pointed at real properties of the code that are documented or accepted choices (won't fix) and 1 was a deliberate behaviour (false positive). Regression tests added: 6 (2 + 2 + 2). Fix commits: 3.
 **Outcome:**
 
 ## Use 4 — PR gate (PR Reviewer + 📐 Spec Keeper)
