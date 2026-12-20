@@ -92,20 +92,62 @@ describe("rate limiting", () => {
     expect(res.headers["ratelimit-limit"]).toBe("3");
   });
 
-  it("never limits deploy ingest, so a busy shared CI address cannot lose a deploy event", async () => {
-    const { app } = limited();
-    for (let i = 0; i < 6; i++) await request(app).post("/api/v1/deployments").send({});
-
-    const res = await request(app).post("/api/v1/deployments").send({});
-
-    expect(res.status).toBe(401);
-  });
-
   it("does not count ingest against the budget of read routes", async () => {
     const { app } = limited();
     for (let i = 0; i < 6; i++) await request(app).post("/api/v1/deployments").send({});
 
     expect((await request(app).get("/api/v1/overview")).status).not.toBe(429);
+  });
+
+  it("throttles ingest requests that keep failing, so key guessing cannot be unlimited", async () => {
+    const { app } = limited();
+    for (let i = 0; i < 3; i++) await request(app).post("/api/v1/deployments").send({});
+
+    const res = await request(app).post("/api/v1/deployments").send({});
+
+    expect(res.status).toBe(429);
+    expect(errorOf(res).code).toBe("RATE_LIMITED");
+  });
+
+  it("still accepts a valid deploy from an address that has used up its failure budget", async () => {
+    const t = limited();
+    const key = await t.issueKey();
+    for (let i = 0; i < 4; i++) await request(t.app).post("/api/v1/deployments").send({});
+
+    const res = await request(t.app)
+      .post("/api/v1/deployments")
+      .set("x-api-key", key)
+      .send({
+        service: "api",
+        repo: "acme/shop-api",
+        environment: "dev",
+        sha: "a".repeat(40),
+        status: "success",
+      });
+
+    expect(res.status).toBe(201);
+  });
+
+  it("never throttles ingest requests that succeed", async () => {
+    const t = limited();
+    const key = await t.issueKey();
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const res = await request(t.app)
+        .post("/api/v1/deployments")
+        .set("x-api-key", key)
+        .send({
+          service: "api",
+          repo: "acme/shop-api",
+          environment: "dev",
+          sha: "a".repeat(40),
+          status: "success",
+          idempotencyKey: `run-${i}`,
+        });
+      statuses.push(res.status);
+    }
+
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 201]);
   });
 
   it("does not limit the client page", async () => {

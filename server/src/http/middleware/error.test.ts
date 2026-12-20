@@ -87,6 +87,15 @@ describe("error handler: request body problems", () => {
     expect(errorOf(res).code).toBe("VALIDATION_ERROR");
   });
 
+  it("tells the caller the body is not valid JSON", async () => {
+    const res = await request(appThatThrows(() => new Error("unreachable")))
+      .post("/boom")
+      .set("content-type", "application/json")
+      .send('{"service": ');
+
+    expect(errorOf(res).message).toBe("Request body is not valid JSON");
+  });
+
   it("answers a body over the limit with 413", async () => {
     const res = await request(appThatThrows(() => new Error("unreachable")))
       .post("/boom")

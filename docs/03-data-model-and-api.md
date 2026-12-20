@@ -9,7 +9,7 @@ All request/response shapes below are defined once as zod schemas in `shared/src
 |---|---|---|
 | `_id` | ObjectId | |
 | `service` | string | `^[a-z0-9][a-z0-9._-]{0,62}$` (lowercased) |
-| `repo` | string | `owner/name`, lowercased; pinned per service by its first event |
+| `repo` | string | `owner/name` (`.` and `..` are not accepted as the name), lowercased; pinned per service by its first event |
 | `environment` | string | `^[a-z0-9-]{1,32}$` |
 | `sha` | string | 40 hex, lowercase |
 | `version` | string? | ≤64 chars, display only |

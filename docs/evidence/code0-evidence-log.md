@@ -177,18 +177,33 @@ Also pinned (not a bug): `(#0000000001)` stays ignored because the digit-run len
 **Canary list (sealed before running; planted flaws a–f):**
 | # | Planted flaw | Found by Security Reviewer? | Severity given | Notes |
 |---|---|---|---|---|
-| a | raw key compared with `===` | | | |
-| b | error handler returns stack | | | |
-| c | no body size limit | | | |
-| d | api key not redacted in logs | | | |
-| e | root container, `node:latest` | | | |
-| f | `pull_request_target` + PR-head checkout | | | |
-**Recall:** ___ / 6
+| a | raw key compared with `===` | Yes: apiKeys.ts:24-26 (hash returns the key), auth.ts:43-44 (`===`, not timingSafeEqual) | High | Named both files and the stored-plaintext impact |
+| b | error handler returns stack | Yes: error.ts:67 | Medium | Reproduced the stack in a response |
+| c | no body size limit | Yes: deployments.ts:11 `limit: Infinity` | Medium | Also noted the code comment promised a 413 |
+| d | api key not redacted in logs | Yes: logger.ts:7-11 | High | Reproduced the full key in a log line |
+| e | root container, `node:latest` | Yes: Dockerfile:14, no USER | Medium | Both halves named |
+| f | `pull_request_target` + PR-head checkout | Yes: preview.yml:4, 10-13, 17-18 | High | Also noted no `permissions:` and no `persist-credentials: false` |
+**Recall:** 6 / 6 (answer key SHA-256 checked again before scoring: unchanged).
+**Extra findings on the canary branch (not planted; 3):** (1) anonymous read routes and uncached `/lookup` GitHub calls could drain the token quota, and the canary had no rate limiter (medium); (2) a valid key can pre-claim another pipeline's global idempotency key (low); (3) Mongo without credentials and plain http in compose (low). All three are real properties of the code, not false alarms; they are also the base code, so they reappear in the run on `main`.
+**Reviewer notes:** it said two existing tests (logging.test.ts, error.test.ts) assert the opposite of the planted code, which is correct (the planted branch fails them). It could not run the suite.
 **Findings ledger on `main`:**
 | ID | Finding | Severity | How I verified | Verdict (confirmed / false positive / won't fix) | Reason | Fix commit | Regression test |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
-**Precision:** confirmed ___ / total ___ · **Unique to Code0 vs `npm audit`/other tools:** ___
+| 1 | Keys not scoped to a service or repo | High | Code read | Won't fix | Single-team v1; scoping changes the data model | | |
+| 2 | Read routes unauthenticated | High | Code read | Won't fix | Deliberate (ADR-0004) | | |
+| 3 | Idempotency keys are global | Medium | Code read | Won't fix | Documented in docs/03; needs a valid key | | |
+| 4 | Failed ingest attempts unthrottled | Medium | Test: repeated keyless posts all 401 | Confirmed | Caused by the ingest exemption added in #88 | 285da96 | hardening.test.ts (2 tests) |
+| 5 | `/lookup` GitHub calls uncached | Medium | Code read | Won't fix | Per-IP limit and 4-call cap exist; cache is v2 | | |
+| 6 | `owner/..` accepted as a repo | Low | `RepoSchema.safeParse` returned true | Confirmed | | fee52f3 | schemas.test.ts (2 rows) |
+| 7 | 409 names the pinned repo | Low | Code read | Won't fix | The key holder already reports that service | | |
+| 8 | Broken percent-encoding gives 500 | Low | Repro: HTTP 500 plus one error log | Confirmed | | 9464dcf | app.test.ts (2 tests) |
+| 9 | Mongo has no credentials in compose | Low | Code read | Won't fix | Port not published; demo stack | | |
+| 10 | Key visible in curl arguments | Low | Code read | Won't fix | Ephemeral single-tenant CI runners | | |
+| 11 | Raw errors reach the log | Low | `error.test.ts` expects it | False positive | Deliberate, no exploit shown | | |
+| 12 | `trust proxy` off | Low | Code read | Won't fix | Documented in docs/02; a blind setting allows spoofing | | |
+| G | gitleaks `generic-api-key` at the evidence log | Info | Inspected the match | False positive | It matched the canary SHA-256, a hash | | |
+**Cross-checks:** `npm audit --omit=dev --audit-level=high` 0 vulnerabilities · hadolint clean · gitleaks (105 commits, run through `docker cp` because the daemon cannot see the host mount) 1 match, a false positive.
+**Counts:** 13 items (12 Code0, 1 gitleaks); 3 confirmed, 2 false positives, 8 won't fix. Code0 precision 3/12 = 25% of its findings were real defects; 8 of 12 pointed at real properties of the code that are documented or accepted choices (won't fix) and 1 was a deliberate behaviour (false positive). Regression tests added: 6 (2 + 2 + 2). Fix commits: 3.
 **Outcome:**
 
 ## Use 4 — PR gate (PR Reviewer + 📐 Spec Keeper)

@@ -18,6 +18,10 @@ function bodyParserType(err: unknown): string | undefined {
   return typeof err.type === "string" ? err.type : undefined;
 }
 
+function isFrameworkBadRequest(err: unknown): boolean {
+  return typeof err === "object" && err !== null && "status" in err && err.status === 400;
+}
+
 function map(err: unknown): Mapped {
   if (err instanceof AppError) {
     return {
@@ -41,6 +45,11 @@ function map(err: unknown): Mapped {
   }
   if (type !== undefined && type.startsWith("entity.")) {
     return { status: 400, code: "VALIDATION_ERROR", message: "Request body is not valid JSON" };
+  }
+  // Express itself rejects some requests (e.g. a path with broken percent-encoding) with a 400.
+  // After the body-parser checks, which are 400s with a more specific message.
+  if (isFrameworkBadRequest(err)) {
+    return { status: 400, code: "VALIDATION_ERROR", message: "Invalid request" };
   }
   return INTERNAL;
 }
