@@ -8,9 +8,12 @@ export default defineConfig({
       reporter: ["text-summary", "lcov"],
       include: ["shared/src/**", "server/src/**", "client/src/**"],
       exclude: ["**/*.test.{ts,tsx}", "**/main.{ts,tsx}"],
-      // docs/05 gates. Domain is gated from M1; server and client gates are added in T5.6.
+      // docs/05 gates; a run below any of them fails `npm run test:coverage`. Each glob is measured
+      // on its own files, so a well-tested domain cannot hide a thin service layer.
       thresholds: {
         "server/src/domain/**": { lines: 95, branches: 90 },
+        "server/src/**": { lines: 85, branches: 75 },
+        "client/src/**": { lines: 70, branches: 60 },
       },
     },
   },
