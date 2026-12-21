@@ -1,6 +1,6 @@
 {
   "name": "shipwatch",
-  "version": "0.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "See which version of every service is live in each environment, what's waiting to ship, and what changed before an incident.",
   "license": "MIT",
