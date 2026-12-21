@@ -84,7 +84,7 @@ Total effort ≈ **22 focused hours** across 7 milestones; aim to finish in ~48 
 | T6.1 | `docs: write README with architecture, screenshots and demo` | per docs/09 |
 | T6.2 | `docs: add AI development experience from evidence log` | 4 uses (+ optional) complete, honest "didn't help" section |
 | T6.3 | `docs: record limitations, trade-offs and next steps` | matches docs/01 limitations |
-| T6.4 | `docs: add walkthrough notes and finalise ADRs` | written by hand; docs match code (Use 5 optional) |
+| T6.4 | `docs: finalise ADRs` | docs match code (Use 5 optional) |
 | T6.5 | `chore: tag v1.0.0` | release notes published |
 
 ## Suggested rhythm

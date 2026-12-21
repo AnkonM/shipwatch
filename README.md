@@ -59,7 +59,7 @@ Small teams struggle to answer three everyday questions quickly: **Is my fix liv
 | Docker and Docker Compose | One production image plus MongoDB, and the end-to-end smoke test |
 | GitHub Actions and Dependabot | CI (lint, typecheck, tests, coverage gates, Docker build) and dependency updates |
 
-## Setup and run
+## Setup, installation and running
 
 You need Docker. Optionally set `GITHUB_TOKEN` in your shell to raise GitHub's rate limit while seeding.
 
@@ -71,6 +71,8 @@ docker compose exec -e GITHUB_TOKEN app node server/dist/cli/seed.js --repo Anko
 ```
 
 Then open http://localhost:8080. The key command prints an API key once; keep it for the next section. The seed command writes 28 demo events for three services (`api`, `web`, `worker`) using the real commits of a public repository, so the "waiting to ship" lists are real.
+
+If the seed command says GitHub is not available (GitHub allows 60 requests an hour without a token), set `GITHUB_TOKEN` in your shell and run it again.
 
 ## Report a deploy from CI
 
@@ -171,7 +173,7 @@ I used Code0, Frigga's VS Code extension, in four planned ways, and a second AI 
 
 **Lessons.** A finding was only useful once I could check it with a failing test, a measurement or a document. Mutation testing told me what coverage could not: line coverage stayed at 100% while the score rose from 93.84% to 97.05%. My own triage needed a second look: I called three surviving mutants equivalent and was wrong. And a planner's defaults must be read against the repo's rules.
 
-**Other AI tools.** Much of the implementation and documentation was written with an AI coding assistant, Claude Code, using Claude models from Anthropic. I reviewed the code, ran it and the tests, and can explain it. Commits are authored under my own account and carry no AI trailers; this section is where AI use is disclosed. `docs/walkthrough-notes.md` is in my own words.
+**Other AI tools.** Much of the implementation and documentation was written with an AI coding assistant, Claude Code, using Claude models from Anthropic. I reviewed the code, ran it and the tests, and can explain it. Commits are authored under my own account and carry no AI trailers; this section is where AI use is disclosed.
 
 ## Known limitations
 
