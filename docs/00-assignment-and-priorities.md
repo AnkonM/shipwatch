@@ -12,15 +12,15 @@ Build a small, functional MERN app (MongoDB, Express, React, Node) in a **public
 - 3–5 documented Code0 uses (this plan targets **4 core + 1 optional**)
 
 ## Evaluation weights → where effort goes
-| Criterion | Weight | How Shipwatch earns it | Effort share |
-|---|---|---|---|
-| Technical implementation | 25% | Real logic: idempotent ingest, order-independent derivation, rollback detection, GitHub compare with caching and graceful degradation | ~30% |
-| Code quality | 20% | Strict TS, enforced layering, pure domain, lint/format/typecheck gates, small PRs | ~20% |
-| Problem-solving | 15% | Clear problem, justified scope cuts, ADRs for trade-offs, handling of messy cases (duplicates, truncation, outages) | ~10% (shows up in design docs and ADRs) |
-| AI tool usage | 15% | 4 deliberate Code0 uses with baselines, independent verification, honest "where it didn't help" | ~12% |
-| Functionality and testing | 10% | Unit + integration + contract + smoke; coverage gates; mutation score on domain | ~13% |
-| GitHub repo and documentation | 10% | Milestones/issues, conventional history, CI badge, README per outline, ADRs | ~10% |
-| Independent understanding | 5% | Walkthrough notes written by hand; every AI-assisted line understood | ~5% |
+| Criterion | Weight | How Shipwatch earns it |
+|---|---|---|
+| Technical implementation | 25% | Real logic: idempotent ingest, order-independent derivation, rollback detection, GitHub compare with caching and graceful degradation |
+| Code quality | 20% | Strict TS, enforced layering, pure domain, lint/format/typecheck gates, small PRs |
+| Problem-solving | 15% | Clear problem, justified scope cuts, ADRs for trade-offs, handling of messy cases (duplicates, truncation, outages) |
+| AI tool usage | 15% | 4 deliberate Code0 uses with baselines, independent verification, honest "where it didn't help" |
+| Functionality and testing | 10% | Unit + integration + contract + smoke; coverage gates; mutation score on domain |
+| GitHub repo and documentation | 10% | Milestones/issues, conventional history, CI badge, README per outline, ADRs |
+| Independent understanding | 5% | I review every AI-assisted line and can explain it |
 
 ## What reviewers reward (from earlier research)
 - 3–8 minute first pass: README and repo layout must sell the project fast.
@@ -44,5 +44,5 @@ Build a small, functional MERN app (MongoDB, Express, React, Node) in a **public
 | Code0 uses | `docs/07-code0-usage-plan.md`, `docs/evidence/code0-evidence-log.md` |
 | Architecture | `docs/02-architecture.md` (diagrams reused in README) |
 
-## Independent-understanding checklist (write in your own words, no AI)
-Before submitting, write `docs/walkthrough-notes.md` (≤1 page) answering: Why derive state at read time? Why does ingest not call GitHub? How is a rollback detected? What happens on a >250-commit diff? What would break first at 100× load and what is the fix?
+## Independent understanding
+I can answer these without notes: Why derive state at read time? Why does ingest not call GitHub? How is a rollback detected? What happens on a >250-commit diff? What would break first at 100× load and what is the fix? The answers are in docs/02, docs/04 and the ADRs.

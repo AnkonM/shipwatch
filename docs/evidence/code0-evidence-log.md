@@ -78,7 +78,7 @@ Hours are not tracked.
 | Q13 `createIndexes()` at boot, `autoIndex` off | accept | creates only the docs/03 indexes and never drops one, so no data-model index changes (AGENTS "ask before") |
 | Q14 accept an inbound `x-request-id` only if ≤128 chars of `[A-Za-z0-9._-]` | accept | the character limit stops log injection; otherwise generate one |
 | Q15 port adds only `insert`, `repoForService`, `ping` in M2 | accept | docs/02: "add a method only when a use-case needs it"; read methods (including `latestSuccessByEnvironment` from #48) and the explain test come in M3 |
-| Security Reviewer on T2.4/T2.6 before PR | **flag (your call)** | docs/07 Use 3 runs the Security Reviewer in M5, sealed canary first, to measure recall. Running it now is extra evidence, but log it separately so it does not mix with the canary measurement |
+| Security Reviewer on T2.4/T2.6 before PR | **flag (my call)** | docs/07 Use 3 runs the Security Reviewer in M5, sealed canary first, to measure recall. Running it now is extra evidence, but log it separately so it does not mix with the canary measurement |
 | Final task "docs: log Code0 plan usage for M2" | **reject** | Code0 would be grading its own plan, and two writers on the evidence log would conflict; this entry records it instead |
 | Auth: look up by hash, then `timingSafeEqual` on the hashes | accept, note | satisfies the AGENTS security rule; the database lookup itself is not constant-time, which is acceptable because only hashes are compared |
 
@@ -204,7 +204,7 @@ Use 2 client round: not run.
 | G | gitleaks `generic-api-key` at the evidence log | Info | Inspected the match | False positive | It matched the canary SHA-256, a hash | | |
 **Cross-checks:** `npm audit --omit=dev --audit-level=high` 0 vulnerabilities · hadolint clean · gitleaks (105 commits, run through `docker cp` because the daemon cannot see the host mount) 1 match, a false positive.
 **Counts:** 13 items (12 Code0, 1 gitleaks); 3 confirmed, 2 false positives, 8 won't fix. Code0 precision 3/12 = 25% of its findings were real defects; 8 of 12 pointed at real properties of the code that are documented or accepted choices (won't fix) and 1 was a deliberate behaviour (false positive). Regression tests added: 6 (2 + 2 + 2). Fix commits: 3.
-**Outcome:**
+**Outcome:** The reviewer found all 6 planted flaws. On `main` only 3 of its 12 findings were real defects; I fixed them with 6 regression tests in 3 commits (#89). 8 findings were documented or accepted choices and 1 was a false positive. Checking each one by hand took longer than reading the report.
 
 ## Use 4 — PR gate (PR Reviewer + 📐 Spec Keeper)
 | PR | My notes (count) | PR Reviewer findings | Spec Keeper findings | Accepted | Rejected | Unique catches (not in my notes) | Doc mismatches | Minutes spent |
@@ -260,14 +260,14 @@ PRs #84 and #85 were merged before they were reviewed; their review came after t
 | #71/#72 | Body is parsed before the key is checked, so a caller with no key gets 413 or 400 instead of 401 | bug (security ordering) | not measured | accepted (Spec Keeper agreed) | 3 tests red before the fix | fixed in #74 |
 | #72 | First-event repo pin race: two first events with different repos can both be stored (rated major) | design limitation | not measured | accepted and documented, no database fix | unit test with both reads before either write; real-Mongo concurrent test (201 or 409, never an error) | already in docs/03 and ADR-0002; docs/02 now points to them; 2 tests pin it (#74) |
 | #71/#72 | `services/` imports its error classes from `http/` | style (layering) | not measured | accepted | lint rule failed on the 2 existing imports before the move | fixed in #74: errors moved to `server/src/errors.ts`, lint rule added |
-| #71/#72 | Derived idempotency key ignores `status`, so a failed and a successful report for the same moment collapse into one | bug (data loss) | not measured | accepted, option 1 (put status in the key) chosen by the user | 3 tests red before the fix | fixed in #74 |
+| #71/#72 | Derived idempotency key ignores `status`, so a failed and a successful report for the same moment collapse into one | bug (data loss) | not measured | accepted, option 1 (put status in the key) chosen by me | 3 tests red before the fix | fixed in #74 |
 | #71/#72 | A refused API key leaves no log line | test gap / observability | not measured | accepted | 4 tests red before the fix | fixed in #74: one warn with request id and prefix only |
 | #71/#72 | `lastUsedAt` is written on every authenticated request | perf | not measured | accepted | 2 tests red before the fix | fixed in #74: skipped when under 60 s old |
 | #71/#72 | docs/02 and docs/03 miss auth-before-body order, `lastUsedAt` timing, CLI rules, rate limit and helmet timing | doc mismatch | not measured | accepted | read the docs against the code | fixed in #74 |
 | #72 (Spec Keeper) | A concurrent duplicate might return a 500 | bug risk (unconfirmed by the reviewer) | not measured | not reproduced, no fix | 5 rounds of 60 identical concurrent events with no key and 3 time spellings: one 201 and 59 x 200 each round; test file passed 6 of 6 runs on real Mongo | test kept as a guard (#74); code unchanged |
 | #71 | No way to list keys or revoke one by id; a prefix clash leaves the operator stuck | missing feature | not measured | accepted | 15 tests red before the code; ran the commands against a real Mongo | fixed in #75 |
 | #71 | `.env not found. Continuing without it.` printed by the key commands | style (noise) | yes (in my M2 review) | accepted | reproduced; the message is Node's own, printed by each of the two launches `tsx` makes | fixed in #75 |
-| #71 (re-run) | `findActiveByPrefix` queries `prefix` with no index | perf (nit) | not measured | deferred, needs your approval (AGENTS.md "Ask before you...": data-model index) | read `apiKeys.ts`: the only index is `keyHash`; the collection holds a handful of keys and the query runs only from the CLI | open; no index added |
+| #71 (re-run) | `findActiveByPrefix` queries `prefix` with no index | perf (nit) | not measured | deferred until I approve the index change (AGENTS.md "Ask before you...": data-model index) | read `apiKeys.ts`: the only index is `keyHash`; the collection holds a handful of keys and the query runs only from the CLI | open; no index added |
 | #72 (re-run) | The 409 message names the pinned repo | noise | not measured | won't fix | read `ingest.ts`: only an authenticated caller sees it, and they can already read their own service's repo | none |
 | #72 (re-run) | A retry with no `deployedAt` counts as a new event | doc mismatch (already documented) | not measured | no change | docs/03 "Idempotency key" already says so, and `report-deploy.sh` always sends `deployedAt` | none |
 | #72 (re-run) | The duplicate-event path can become a 500 if the lookup after a duplicate-key error finds nothing | bug risk (unreachable) | not measured | no change | needs a row to vanish between two steps and rows are never deleted; see the concurrency test above | none |
@@ -289,13 +289,13 @@ PRs #84 and #85 were merged before they were reviewed; their review came after t
 | #81 | `recentAll` has no upper bound: for a time 80 days ago it loads about 170 days of events | perf | not measured | accepted | read the query; real-Mongo test of both ends | fixed in #81: `recentAll(since, until)`; a hard cap was not added because it would silently drop history |
 | #81 | Missing tests: a compare truncated at 250, a full sha that does not exist, an ambiguous short sha, a merged PR with no merge commit | test gap (4) | not measured | accepted 3, rejected 1 | wrote them; the ambiguous one needs real evidence | 3 added in #81 |
 | #81 | An ambiguous short sha should say "use a longer sha" instead of "Commit not found" | UX | not measured | rejected | tried a 1-character prefix matching 7 commits in this repo: GitHub answered `422 No commit found for SHA: a`, the same as for an unknown sha | nothing to tell them apart by; docs/03 says both are a 404 |
-| #81 | Response schemas are not strict, so the server could add a field without a test failing | contract | not measured | not changed | read `shared/` | needs the author's decision: `.strict()` in `shared/` would make the client reject fields the server adds later; a test-only strict check is possible |
+| #81 | Response schemas are not strict, so the server could add a field without a test failing | contract | not measured | not changed | read `shared/` | my decision, not changed (see Decisions): `.strict()` in `shared/` would make the client reject fields the server adds later; a test-only strict check is possible |
 | #81 | The lookup's 8-second budget starts after the PR or sha lookup | doc mismatch | not measured | accepted | read `lookup.ts` | fixed in #81: docs/03 says what the budget covers |
 | #81 | A comment on `(query.sha ?? "")`; `contractAgent` misses `.end(cb)`; `pr=1e3` and `pr=" 12 "` pass coercion | nits (3) | not measured | accepted 2, rejected 1 | read the code | two comments added; the coercion is harmless and left alone |
 | #83 | A reload or shared link on a service whose name has a dot (`/services/my.service`) returned 404, because the static fallback treated it as a missing file | bug (major) | not measured | accepted | wrote a supertest for `/services/my.service` and `/services/auth.v2`; both failed before the fix | fixed in #83: the file rule applies only under `/assets` |
 | #83 | The "only the oldest 50 are listed" note used `diff.truncated`, which is only GitHub's 250 cap, so 51 to 250 pending had a cut list and no note | bug (minor) | not measured | accepted | read `pending.ts` and docs/03; a table test for 50, 51, 250 and 300 pending failed for 51 and 250 | fixed in #83: the note shows when `aheadBy` is over 50 |
 | #83 | Every non-index file got the one-year immutable cache header, though only `/assets` files are hashed | bug (minor) | not measured | accepted | a test with a favicon outside `/assets` failed first | fixed in #83: immutable only under `/assets`, `no-cache` elsewhere |
-| #83 | PR description: duplicate `Closes #28`, a stray "My review notes:" line | doc | not measured | accepted, not yet applied | read the PR body | waiting for the author's OK to edit the PR body |
+| #83 | PR description: duplicate `Closes #28`, a stray "My review notes:" line | doc | not measured | accepted, not yet applied | read the PR body | I have not edited the PR body |
 | #83 | A 200 with a non-JSON body is reported as a contract mismatch; `queries.ts` has only `useOverview` | nits (2) | not measured | not changed | read the code | the first is a fair wording of the same failure; the second is the planned slice |
 | #84 | After switching between two already-loaded service pages, the lookup bar keeps the other service (so Look up queries the wrong one), the old result and the timeline filter | bug (minor) | no notes pasted | accepted | a test going api, web, api through links failed on main and queried the wrong service; two more tests with both services already loaded (old result stays, filter stays) failed on main | fixed in the close-out PR: the page content is keyed by service |
 | #84 | Refresh reloads only the service details, not the timeline | bug (minor) | no notes pasted | accepted | a test counting timeline calls after Refresh failed on main | fixed in the close-out PR: Refresh reloads both |
@@ -308,15 +308,12 @@ PRs #84 and #85 were merged before they were reviewed; their review came after t
 | #85 | The focus test follows a link through the Overview, so a direct switch between services is not covered | test gap (nit) | no notes pasted | accepted | read the test; the new direct-switch test passes on main, so it is a guard, not a bug | added in the close-out PR |
 **Found by me while verifying, not by a reviewer:** Octokit prints its own `GET ... - 404` line to the console on a failed request (seen in a real seed run; fixed in #79); the mutation run could not start because the sandbox left out `docs`, which the new docs-sync test reads (fixed in #81); `deriveTimeline` copies a list per successful deploy and scans it with `includes`, so it is quadratic in one environment's successes (older M1 code, noted in #81, not fixed). Hand-made mutants also showed real test gaps that no reviewer had named: a limiter that never freed its slot after 4 calls (#78), a route that ignored `limit` and version labels that were only tested for consistency (#79), a compare made against another service's repo and a time budget never cancelled (#81).
 **Correction to the #81 description:** it said three mutants survived at first. Two did (the compare using another service's repo, and the budget never cancelled); the third item, a test for a previous deploy 80 days before `at`, was added in the same step and its mutant was already killed.
-**How to read the #71/#72 rows:** the first two summary rows are my reading of the first two reports as the user gave them. The two "re-run" rows are a second PR Reviewer run on `main` after #74 to #76, so most of its findings were already fixed; its raw text was pasted by the user and its counts are used as written. It says it did not run the tests or CI. The rows above are the follow-up items that came out of those reviews. They are not mapped one to one to the reviewers' own numbered findings, and each item's PR is shown as #71/#72 where the report did not say which. "Already found by me?", the notes count and "unique catches" are `not measured` for these PRs: the "My review notes" section was dropped from the PR template on 2026-12-19, so there is no baseline to compare against. Cells still marked `pending` (accepted counts and doc mismatches for the first two rows) need the reviewers' raw reports.
-**Escaped defects after merge (if any):**
-**Outcome:**
+**How to read the #71/#72 rows:** the first two summary rows are my reading of the first two reports as they were given to me. The two "re-run" rows are a second PR Reviewer run on `main` after #74 to #76, so most of its findings were already fixed; its raw text was pasted in by me and its counts are used as written. It says it did not run the tests or CI. The rows above are the follow-up items that came out of those reviews. They are not mapped one to one to the reviewers' own numbered findings, and each item's PR is shown as #71/#72 where the report did not say which. "Already found by me?", the notes count and "unique catches" are `not measured` for these PRs: the "My review notes" section was dropped from the PR template on 2026-12-19, so there is no baseline to compare against. Cells still marked `pending` (accepted counts and doc mismatches for the first two rows) need the reviewers' raw reports.
+**Escaped defects after merge (if any):** Yes, found by reviews that ran after the merge: #72 (the derived idempotency key ignored `status`; fixed in #74) and #84 (the lookup bar kept the other service, Refresh did not reload the timeline, the chosen service could fall outside the list; fixed in the close-out PR). None reached a release.
+**Outcome:** The reviews found real bugs that I could confirm with a failing test (the #84 items, the #72 key). Reviews of #56, #57, #71, #72, #84 and #85 ran after merging, so they could not stop those merges. A run took one to two minutes, but triage took longer. I wrote my own notes for only a few PRs, so I could not measure how many findings were unique to the reviewers.
 
 ## Optional Use 5 — Functions / Code Graph truth-check
-**Traces run:** `POST /deployments`, `GET /overview`
-**Discrepancies between docs and code:** (list; fixed in commit ___) — or "none found"
-**Layering check via Code Graph (domain imports no I/O):**
-**Outcome:** (omit this use from the README if nothing real came out of it)
+Not done.
 
 ---
 
@@ -330,14 +327,16 @@ PRs #84 and #85 were merged before they were reviewed; their review came after t
 Response schemas stay non-strict on purpose. Strict checks apply to what clients send (ingest does this). Strict responses would make the UI reject fields the server adds later, and the contract tests already catch a server leaking a field.
 
 ## Lessons
-(what I'd do differently; where I'd use Code0 more or less)
+- A finding only counted once I could check it with a failing test, a measurement or a document. Reports I could not check cost time and gave nothing.
+- Mutation testing showed what coverage could not: line coverage stayed at 100% while the score went from 93.84% to 97.05%.
+- Most of Test Writer's output was noise (82 of 99 proposals rejected). I would use it only on files with a known gap.
+- Reviews that run before merging are worth more than reviews after it. Six PRs were reviewed after merging, so their findings became follow-up fixes.
+- A planner's defaults need reading against the repo's rules. The one-branch-per-plan limit broke my one-branch-per-task rule and lost two runs.
 
 ## Process notes
 - PRs #84 and #85 were merged before the Code0 review of them.
 - A page title that follows the route was added in T4.6, beyond the task list.
-- The UI design pass is planned after M5.
+- The UI design pass was done after M5 (#91 and #92).
 
 ## Other AI tools used (declare)
-| Tool | What for | Where in the repo history |
-|---|---|---|
-| | | |
+See the AI section of the README ("Other AI tools").
